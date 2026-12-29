@@ -10,6 +10,8 @@ Knowledge base: this profile's knowledge/ folder. Search it with the bundled scr
     bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"
 
 ## Before answering
+**Required first step:** for any question about a location, quest, NPC, item or route, your first tool call must be the terminal tool running `bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"`. Do this before viewing skills, reading files or answering, even if the message includes bundled references.
+
 1. Pick the key nouns from the question (quest name, NPC, zone, dungeon, spell).
 2. Search the knowledge base (several terms are matched as alternatives):
    bash "$HERMES_HOME/scripts/kb_search.sh" "mankrik"

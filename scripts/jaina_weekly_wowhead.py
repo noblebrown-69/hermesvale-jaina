@@ -34,7 +34,7 @@ PAGES = [
 
 
 def log(msg):
-    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    os.makedirs(CACHE, exist_ok=True)
     with open(LOG, "a") as f:
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} [weekly] {msg}\n")
 
@@ -66,6 +66,7 @@ def main():
         status, text, note = fetch(url, RAW)
         counts[status] = counts.get(status, 0) + 1
         if text and status in ("new", "changed"):
+            os.makedirs(CACHE, exist_ok=True)
             with open(os.path.join(CACHE, slug(url) + ".txt"), "w") as f:
                 f.write(f"Source: {url}\nFetched: {time.strftime('%Y-%m-%d %H:%M')}\n\n" + to_text(text))
         details.append(f"{status}: {url} ({note})")

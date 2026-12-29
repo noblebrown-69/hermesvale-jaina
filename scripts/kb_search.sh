@@ -17,17 +17,35 @@ if (( $# == 0 )); then
   exit 2
 fi
 
-dirs=()
+roots=()
 for d in "$profile/knowledge" "${HERMES_HOME:-/nonexistent}/knowledge"; do
-  [[ -d $d ]] && dirs+=("$d")
+  [[ -d $d ]] && roots+=("$d")
 done
-if (( ${#dirs[@]} == 0 )); then
+if (( ${#roots[@]} == 0 )); then
   echo "kb_search.sh: no knowledge/ folder next to $here" >&2
   exit 1
 fi
 
+# The shipped notes are always searched. Cron output under knowledge/live/
+# (and the legacy knowledge/cache/) is optional and is skipped when missing.
+dirs=()
+shopt -s nullglob dotglob
+for d in "${roots[@]}"; do
+  for entry in "$d"/*; do
+    name=${entry##*/}
+    if [[ $name != live && $name != cache && ( -f $entry || -d $entry ) ]]; then
+      dirs+=("$entry")
+    fi
+  done
+  for optional in "$d/cache" "$d/live"; do
+    if [[ -d $optional ]]; then dirs+=("$optional"); fi
+  done
+done
+shopt -u nullglob dotglob
+(( ${#dirs[@]} )) || exit 0
+
 args=()
 for t in "$@"; do args+=(-e "$t"); done
-grep -r -i -n -I --include='*.md' --include='*.txt' --include='*.log' "${args[@]}" "${dirs[@]}" 2>/dev/null \
+grep -H -r -i -n -I --include='*.md' --include='*.txt' --include='*.log' "${args[@]}" -- "${dirs[@]}" 2>/dev/null \
   | sed "s|^$profile/||" | awk '!seen[$0]++' | head -n 80
 exit 0

@@ -104,6 +104,8 @@ else
   hermes_cli profile install "$SOURCE" --name "$PROFILE" -y >/dev/null
 fi
 [[ -f "$PDIR/distribution.yaml" ]] || die "install did not produce $PDIR/distribution.yaml"
+# Create the folders for cron output now; existing content is kept.
+mkdir -p "$PDIR/knowledge/live" "$PDIR/knowledge/live/cache/weekly"
 
 # 2. API key: generate once, straight into the profile's .env, never printed.
 ENV_FILE="$PDIR/.env"

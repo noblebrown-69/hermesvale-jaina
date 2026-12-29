@@ -22,8 +22,12 @@ BLIZZ = "https://worldofwarcraft.blizzard.com/en-us/news"
 WOWHEAD = "https://www.wowhead.com/forever/news"
 
 
+def ensure_live():
+    os.makedirs(os.path.join(LIVE, "cache", "weekly"), exist_ok=True)
+
+
 def log(msg):
-    os.makedirs(LIVE, exist_ok=True)
+    ensure_live()
     with open(LOG, "a") as f:
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} [daily] {msg}\n")
 
@@ -60,6 +64,7 @@ def wowhead_items(t):
 
 
 def main():
+    ensure_live()
     today = time.strftime("%Y-%m-%d")
     results = {}
     notes = []
@@ -102,7 +107,9 @@ def main():
                 pn = re.sub(r"Latest build seen by the daily check: \*\*[0-9.]+\*\* \([0-9-]+\)", line, pn)
             else:
                 pn = pn.replace("Newest entries first.\n", "Newest entries first.\n" + line + "\n", 1)
-        open(PN, "w").write(pn)
+        ensure_live()
+        with open(PN, "w") as f:
+            f.write(pn)
     log("; ".join(notes) + f"; new items added: {len(new_lines)}")
     # stdout for manual runs only; cron stdout is not delivered anywhere (deliver=local)
     print("; ".join(notes) + f"; new items added: {len(new_lines)}")

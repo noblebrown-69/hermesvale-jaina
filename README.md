@@ -40,7 +40,7 @@ flowchart LR
 2. The addon encodes the question as a thin strip of colored pixels along the top edge of the screen.
 3. The HUD passively reads that strip. It adds a `[HermesVale in-game HUD ...]` header and your character's name, class, race, faction, level, zone, coordinates and quests, plus any matching quest references.
 4. The HUD sends this to your local Hermes gateway at `http://127.0.0.1:8642/p/<profile>/v1/chat/completions`, authenticating with the profile's `API_SERVER_KEY`. It also sends the short `persona` line from its config.
-5. Jaina searches her knowledge base with `scripts/kb_search.sh` and writes her answer.
+5. For any question about a location, quest, NPC, item or route, Jaina's first step is to run `bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"` in the terminal. She then uses those results to write her answer. The search still works with the bundled notes if `knowledge/live/` is missing.
 6. The answer appears on the HUD and in a docked, click-through box over the in-game panel, without a `/reload`.
 
 **Nothing reads or writes the game's memory, and nothing sends input to the game.** The addon only paints pixels and writes its own SavedVariables; the HUD only reads those pixels and SavedVariables.
@@ -55,7 +55,7 @@ You can also press **Ctrl+Shift+H** to open the HUD and type your question there
 | `config.yaml` | Hermes settings. **No model is shipped**; you choose one after installing. |
 | `skills/wow-forever-expert/` | The skill that tells her to search her knowledge base before answering. |
 | `knowledge/` | Sourced notes on WoW Forever: differences from Classic, patch notes, zones and travel, quests, dungeons, a warrior guide, professions, vendors and trainers. See [knowledge/sources.md](knowledge/sources.md). |
-| `knowledge/live/` | Created by the update jobs: newer patch news, refreshed web pages and a log. Profile updates never replace it. |
+| `knowledge/live/` | Created, along with `knowledge/live/cache/weekly/`, by `install.sh`. The update jobs store newer patch news, refreshed web pages and a log here. Profile updates never replace it. |
 | `scripts/` | `kb_search.sh` searches the knowledge base; the other scripts fetch data for the update jobs. |
 | `cron/jobs.json` | The two scheduled update jobs. |
 | `assets/avatar.png` | Jaina's 256×256 profile avatar, displayed by Hermes. The larger portrait, [assets/avatar-full.png](assets/avatar-full.png), is available in this repository. |
@@ -69,18 +69,20 @@ You can also press **Ctrl+Shift+H** to open the HUD and type your question there
 
 ## Install
 
+Replace `<profile>` in the commands and paths below with your profile name. The default is `jaina`; use another name with `--name`.
+
 ```bash
 git clone https://github.com/noblebrown-69/hermesvale-jaina
 cd hermesvale-jaina
 ./install.sh
-hermes -p jaina model
+hermes -p <profile> model
 ```
 
-The last command chooses the model for the profile; in general, run `hermes -p <name> model`. To install without cloning:
+The last command chooses the model for the profile. To install without cloning:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/noblebrown-69/hermesvale-jaina/main/install.sh | bash
-hermes -p jaina model
+hermes -p <profile> model
 ```
 
 Installer options (`./install.sh --help`):
@@ -95,23 +97,24 @@ Installer options (`./install.sh --help`):
 `install.sh` does the following:
 
 1. **Installs the profile** with `hermes profile install`, or updates it if it was already installed from this distribution. It won't overwrite a same-named profile from another source, and it rejects the name `default`.
-2. **Generates an API key** and saves `API_SERVER_KEY` to `~/.hermes/profiles/jaina/.env` with mode 600, without printing it. An existing key is kept.
-3. **Resumes the update jobs on a fresh install only.** Hermes installs them paused. Re-running the installer leaves your jobs as they are.
-4. **Writes the HUD config**, adding `[bot.jaina]` to `~/.config/hermesvale/config.ini` (`%APPDATA%\HermesVale\config.ini` on Windows) and keeping other bots. It stores the path to the key file, not the key itself. Jaina becomes the default bot if none is set.
-5. **Asks you to choose a model** if the profile doesn't have one yet.
+2. **Creates** `knowledge/live/` and `knowledge/live/cache/weekly/` in the profile, keeping anything already there.
+3. **Generates an API key** and saves `API_SERVER_KEY` to `~/.hermes/profiles/<profile>/.env` with mode 600, without printing it. An existing key is kept.
+4. **Resumes the update jobs on a fresh install only.** Hermes installs them paused. Re-running the installer leaves your jobs as they are.
+5. **Writes the HUD config**, adding `[bot.<profile>]` to `~/.config/hermesvale/config.ini` (`%APPDATA%\HermesVale\config.ini` on Windows) and keeping other bots. It stores the path to the key file, not the key itself. Jaina becomes the default bot if none is set.
+6. **Asks you to choose a model** if the profile doesn't have one yet.
 
 To write to a different HUD config file, run `HV_CONFIG=/path/to/config.ini ./install.sh`. The installer also honors `HERMESVALE_CONFIG` when `HV_CONFIG` is unset. It warns you if the current folder or the HUD's executable folder has a `config.ini` that the HUD would read first.
 
 The running gateway picks up a new profile within about 30 seconds. To check the install:
 
 ```bash
-hermes profile info jaina
-hermes -p jaina cron list
-bash ~/.hermes/profiles/jaina/scripts/kb_search.sh "mankrik"
-hermesvale --ask "Where is Mankrik's wife?" --bot jaina
+hermes profile info <profile>
+hermes -p <profile> cron list
+bash ~/.hermes/profiles/<profile>/scripts/kb_search.sh "mankrik"
+hermesvale --ask "Where is Mankrik's wife?" --bot <profile>
 ```
 
-You can also run `hermes profile install https://github.com/noblebrown-69/hermesvale-jaina` directly, but then you need to set up the API key, resume the jobs and configure the HUD yourself.
+You can also run `hermes profile install https://github.com/noblebrown-69/hermesvale-jaina` directly, but then you need to set up the API key, resume the jobs and configure the HUD yourself. The update jobs create `knowledge/live/` when they first run.
 
 ## Updating
 
@@ -121,19 +124,19 @@ git pull
 ./install.sh
 ```
 
-You can also run `hermes profile update jaina`. Both replace the files listed under `distribution_owned` in [distribution.yaml](distribution.yaml): `SOUL.md`, `skills/`, `scripts/`, the bundled `knowledge/*.md` files and `assets/avatar.png`. Shipped cron job definitions are merged, and your own jobs are kept.
+You can also run `hermes profile update <profile>`. Both replace the files listed under `distribution_owned` in [distribution.yaml](distribution.yaml): `SOUL.md`, `skills/`, `scripts/`, the bundled `knowledge/*.md` files and `assets/avatar.png`. Shipped cron job definitions are merged, and your own jobs are kept.
 
 Updates keep your `config.yaml` and model choice (unless you pass `--force-config`), your API key, memories and sessions, everything the update jobs wrote to `knowledge/live/`, and whether each job is paused or active. **A job you paused stays paused.** Back up any edits to the replaced files before updating.
 
-Re-running `./install.sh` resets the settings it manages in the HUD's `[bot.jaina]` section, including the `persona` line. Pass `--no-hud` to leave the HUD config untouched.
+Re-running `./install.sh` resets the settings it manages in the HUD's `[bot.<profile>]` section, including the `persona` line. Pass `--no-hud` to leave the HUD config untouched.
 
 ## Uninstall
 
 ```bash
-hermes profile delete jaina
+hermes profile delete <profile>
 ```
 
-This removes the profile, including its API key, knowledge base and update jobs. Then delete the `[bot.jaina]` section from the HermesVale `config.ini`, and change or remove `default_bot = jaina` if it is there.
+This removes the profile, including its API key, knowledge base and update jobs. Then delete the `[bot.<profile>]` section from the HermesVale `config.ini`, and change or remove `default_bot = <profile>` if it is there.
 
 ## The update jobs
 
@@ -145,9 +148,9 @@ This removes the profile, including its API key, knowledge base and update jobs.
 Both jobs fetch pages themselves, without calling a model. They follow each site's `robots.txt`, wait at least **two seconds between requests to the same site**, and use conditional requests so unchanged pages aren't downloaded again. They log their runs to `knowledge/live/UPDATES.log`. **They never message you**: their output stays in local files.
 
 ```bash
-hermes -p jaina cron list
-hermes -p jaina cron pause <id>
-hermes -p jaina cron resume <id>
+hermes -p <profile> cron list
+hermes -p <profile> cron pause <id>
+hermes -p <profile> cron resume <id>
 ```
 
 ## Customizing
@@ -156,12 +159,12 @@ hermes -p jaina cron resume <id>
 
 ```bash
 ./install.sh --name lady-jaina
-hermes -p lady-jaina model
+hermes -p <profile> model
 ```
 
-Names are lowercased and may contain letters, digits, `-` and `_`. The HUD section is named after the profile. Pass the same `--name` when updating.
+Names are lowercased and may contain letters, digits, `-` and `_`. In this example, `<profile>` is `lady-jaina`. The HUD section is named after the profile. Pass the same `--name` when updating.
 
-**Persona:** edit `~/.hermes/profiles/jaina/SOUL.md` and the `persona` line in the `[bot.jaina]` section of the HUD config, since the HUD sends that line with every question. To keep your changes across updates, fork this repository and edit them in your fork.
+**Persona:** edit `~/.hermes/profiles/<profile>/SOUL.md` and the `persona` line in the `[bot.<profile>]` section of the HUD config, since the HUD sends that line with every question. To keep your changes across updates, fork this repository and edit them in your fork.
 
 **Avatar:** anyone can use `assets/avatar.png` or `assets/avatar-full.png`. To use a different picture, replace `assets/avatar.png` in your profile with your own 256×256 PNG.
 

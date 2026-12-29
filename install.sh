@@ -178,6 +178,7 @@ block = [
     "api_key_var = API_SERVER_KEY",
     f"session_id = hermesvale-{profile}",
     f"persona = {persona}",
+    f"voice_rules = {os.path.join(os.path.dirname(env_file), 'scripts', 'voice_rules.txt')}",
     "timeout = 90",
 ]
 lines = open(cfg, encoding="utf-8").read().splitlines() if os.path.exists(cfg) else []

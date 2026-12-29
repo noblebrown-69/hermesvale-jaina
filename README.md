@@ -39,7 +39,7 @@ flowchart LR
 1. With the HUD running, open the in-game panel with `/hv` or the minimap icon. Type a question and press Enter, or type `/hv ask <question>`.
 2. The addon encodes the question as a thin strip of colored pixels along the top edge of the screen.
 3. The HUD passively reads that strip. It adds a `[HermesVale in-game HUD ...]` header and your character's name, class, race, faction, level, zone, coordinates and quests, plus any matching quest references.
-4. The HUD sends this to your local Hermes gateway at `http://127.0.0.1:8642/p/<profile>/v1/chat/completions`, authenticating with the profile's `API_SERVER_KEY`. It also sends the short `persona` line from its config.
+4. The HUD sends this to your local Hermes gateway at `http://127.0.0.1:8642/p/<profile>/v1/chat/completions`, authenticating with the profile's `API_SERVER_KEY`. It also sends the short `persona` line from its config. From HermesVale v0.4.1 it attaches the rules for your character's faction from `scripts/voice_rules.txt`, so her voice holds even if she skips the search.
 5. On every question Jaina first runs `bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"` in the terminal. During a HUD turn the search reads that turn's question, read-only, from the profile's `state.db` and ends with a short reply card for your character's faction and the coordinates she may use. The search still works with the bundled notes if `knowledge/live/` is missing.
 6. The answer appears on the HUD and in a docked, click-through box over the in-game panel, without a `/reload`.
 
@@ -56,7 +56,7 @@ You can also press **Ctrl+Shift+H** to open the HUD and type your question there
 | `skills/wow-forever-expert/` | The skill that tells her to search her knowledge base before answering. |
 | `knowledge/` | Sourced notes on WoW Forever: differences from Classic, patch notes, zones and travel, quests, dungeons, a warrior guide, professions, vendors and trainers, and a lore reference on Theramore and faction allegiances (`lore-factions.md`, and `lore-theramore.md`, which the search returns only when Theramore is named). See [knowledge/sources.md](knowledge/sources.md). |
 | `knowledge/live/` | Created, along with `knowledge/live/cache/weekly/`, by `install.sh`. The update jobs store newer patch news, refreshed web pages and a log here. Profile updates never replace it. |
-| `scripts/` | `kb_search.sh` searches the knowledge base and `kb_reply_card.py` adds the reply card; the other scripts fetch data for the update jobs. |
+| `scripts/` | `kb_search.sh` searches the knowledge base and `kb_reply_card.py` adds the reply card and `voice_rules.txt` holds the rules the HUD always attaches; the other scripts fetch data for the update jobs. |
 | `cron/jobs.json` | The two scheduled update jobs. |
 | `assets/avatar.png` | Jaina's 256×256 profile avatar, displayed by Hermes. The larger portrait, [assets/avatar-full.png](assets/avatar-full.png), is available in this repository. |
 
@@ -164,7 +164,7 @@ hermes -p <profile> model
 
 Names are lowercased and may contain letters, digits, `-` and `_`. In this example, `<profile>` is `lady-jaina`. The HUD section is named after the profile. Pass the same `--name` when updating.
 
-**Persona:** edit `~/.hermes/profiles/<profile>/SOUL.md` and the `persona` line in the `[bot.<profile>]` section of the HUD config, since the HUD sends that line with every question, and the rules in `scripts/kb_reply_card.py`. To keep your changes across updates, fork this repository and edit them in your fork.
+**Persona:** edit `~/.hermes/profiles/<profile>/SOUL.md` and the `persona` line in the `[bot.<profile>]` section of the HUD config, since the HUD sends that line with every question, and the rules in `scripts/kb_reply_card.py` and `scripts/voice_rules.txt`. To keep your changes across updates, fork this repository and edit them in your fork.
 
 **Avatar:** anyone can use `assets/avatar.png` or `assets/avatar-full.png`. To use a different picture, replace `assets/avatar.png` in your profile with your own 256×256 PNG.
 

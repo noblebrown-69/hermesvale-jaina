@@ -60,6 +60,9 @@ The Barrens is Horde territory (103 Horde quests vs 20 Alliance). Alliance playe
 ## Faction towns in Hillsbrad Foothills
 - Hillsbrad Foothills: Southshore is the Alliance town; Tarren Mill is the Horde town. Source: https://classicwowforever.com/boats-and-zeppelins/
 
+## Getting to Redridge
+- Redridge Mountains is east of Elwynn Forest and Stormwind. Take the road east through Elwynn Forest, enter Redridge at the Three Corners crossroads, and follow the road on to Lakeshire. Source: https://warcraft.wiki.gg/wiki/Redridge_Mountains ; https://warcraft.wiki.gg/wiki/Three_Corners
+
 ## Alliance transport (boats, tram)
 - Deeprun Tram: Ironforge (Tinker Town) <-> Stormwind (Dwarven District).
 - Stormwind Harbor <-> Auberdine (Darkshore).

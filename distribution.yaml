@@ -1,0 +1,15 @@
+name: jaina
+version: 0.1.0
+description: Jaina Proudmoore, a WoW Forever companion bot for the HermesVale in-game HUD
+hermes_requires: ">=1.1.0"
+author: "@noblebrown-69"
+license: MIT
+env_requires:
+  - name: API_SERVER_KEY
+    description: Key the HermesVale HUD sends to /p/jaina/v1/chat/completions (install.sh generates it)
+distribution_owned:
+  - SOUL.md
+  - skills/
+  - cron/jobs.json
+  - knowledge/
+  - scripts/

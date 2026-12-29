@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Daily: pull WoW Forever news/patch notes from Blizzard and Wowhead, update knowledge/patch-notes.md.
-Writes files and knowledge/UPDATES.log only. Prints nothing on success (silent cron)."""
+"""Daily: pull WoW Forever news/patch notes from Blizzard and Wowhead.
+
+New items are appended to knowledge/live/patch-updates.md, which the distribution does not own,
+so `hermes profile update` never wipes them. The shipped knowledge/patch-notes.md is the
+baseline and is only read (to skip items it already lists). The run is logged to
+knowledge/live/UPDATES.log. Prints a one-line summary plus any new items, for manual runs;
+cron output is delivered locally and never messaged."""
 import html, os, re, sys, time, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from jaina_kb_fetch import fetch
@@ -9,13 +14,16 @@ from jaina_kb_fetch import fetch
 PROFILE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 K = os.path.join(PROFILE, "knowledge")
 CACHE = os.path.join(os.path.dirname(K), "cache", "kb-raw", "daily")  # raw HTML outside knowledge/
-PN = os.path.join(K, "patch-notes.md")
-LOG = os.path.join(K, "UPDATES.log")
+BASE = os.path.join(K, "patch-notes.md")  # shipped baseline, read only
+LIVE = os.path.join(K, "live")
+PN = os.path.join(LIVE, "patch-updates.md")  # cron output, not distribution-owned
+LOG = os.path.join(LIVE, "UPDATES.log")
 BLIZZ = "https://worldofwarcraft.blizzard.com/en-us/news"
 WOWHEAD = "https://www.wowhead.com/forever/news"
 
 
 def log(msg):
+    os.makedirs(LIVE, exist_ok=True)
     with open(LOG, "a") as f:
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} [daily] {msg}\n")
 
@@ -59,8 +67,13 @@ def main():
         status, text, note = fetch(url, CACHE)
         results[name] = (status, parser(text) if text else [], url)
         notes.append(f"{name}: {status} ({note})")
-    pn = open(PN).read() if os.path.exists(PN) else "# WoW Forever patch notes and current version\n"
-    known = pn
+    os.makedirs(LIVE, exist_ok=True)
+    base = open(BASE).read() if os.path.exists(BASE) else ""
+    pn = open(PN).read() if os.path.exists(PN) else (
+        "# WoW Forever patch and news updates (written by the daily cron)\n\n"
+        "Newer than the shipped patch-notes.md baseline. Newest entries first.\n\n"
+        "## Changelog of this file\n\n## Entries (newest first)\n")
+    known = base + pn
     new_lines = []
     for name, (status, items, url) in results.items():
         for it in items:
@@ -84,7 +97,11 @@ def main():
         if cl in pn:
             pn = pn.replace(cl, cl + f"- {today}: daily check added {len(new_lines)} new item(s).\n", 1)
         if builds:
-            pn = re.sub(r"latest build seen \*\*[0-9.]+\*\*", f"latest build seen **{sorted(builds)[-1]}**", pn)
+            line = f"Latest build seen by the daily check: **{sorted(builds)[-1]}** ({today})"
+            if "Latest build seen by the daily check:" in pn:
+                pn = re.sub(r"Latest build seen by the daily check: \*\*[0-9.]+\*\* \([0-9-]+\)", line, pn)
+            else:
+                pn = pn.replace("Newest entries first.\n", "Newest entries first.\n" + line + "\n", 1)
         open(PN, "w").write(pn)
     log("; ".join(notes) + f"; new items added: {len(new_lines)}")
     # stdout for manual runs only; cron stdout is not delivered anywhere (deliver=local)

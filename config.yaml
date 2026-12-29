@@ -1,0 +1,8 @@
+# Jaina ships with no model on purpose: a named Hermes profile does not inherit the
+# root profile's model, and this distribution never picks a provider for you.
+# Choose one after installing:
+#   hermes -p jaina model
+# This file is copied on a fresh install only; updates keep your own config.yaml.
+
+# Current Hermes config schema, so Hermes does not treat this file as a pre-v12 config.
+_config_version: 61

@@ -1,5 +1,5 @@
 name: jaina
-version: 0.1.0
+version: 0.2.0
 description: Jaina Proudmoore, a WoW Forever companion bot for the HermesVale in-game HUD
 hermes_requires: ">=1.1.0"
 author: "@noblebrown-69"
@@ -7,9 +7,23 @@ license: MIT
 env_requires:
   - name: API_SERVER_KEY
     description: Key the HermesVale HUD sends to /p/jaina/v1/chat/completions (install.sh generates it)
+# Only these paths are replaced by `hermes profile update`. config.yaml is copied on a
+# fresh install and kept on update (unless --force-config). The cron jobs write to
+# knowledge/live/, which is deliberately not owned, so updates keep their output.
 distribution_owned:
   - SOUL.md
+  - config.yaml
   - skills/
   - cron/jobs.json
-  - knowledge/
   - scripts/
+  - knowledge/README.md
+  - knowledge/dungeons.md
+  - knowledge/forever-vs-classic.md
+  - knowledge/patch-notes.md
+  - knowledge/professions.md
+  - knowledge/questdata-reference.md
+  - knowledge/quests.md
+  - knowledge/sources.md
+  - knowledge/vendors-and-trainers.md
+  - knowledge/warrior-guide.md
+  - knowledge/zones-and-travel.md

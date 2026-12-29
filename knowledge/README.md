@@ -1,11 +1,11 @@
 # Jaina's WoW Forever knowledge base
 
 Local reference for the Jaina Hermes profile (HermesVale in-game HUD). Built 2026-12-28.
-Search it before answering:  grep -r -i -n "<term>" "$HERMES_HOME/knowledge/" "$HERMES_HOME/profiles/jaina/knowledge/" ~/.hermes/profiles/jaina/knowledge/ 2>/dev/null
+Search it before answering:  bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"
 
 | File | Contents |
 |---|---|
-| patch-notes.md | Current version/build, dated patch notes and hotfix entries, changelog of updates |
+| patch-notes.md | Baseline: current version/build, dated patch notes and hotfix entries |
 | forever-vs-classic.md | What WoW Forever is and how it differs from Classic Era |
 | zones-and-travel.md | Zones by level and faction, Alliance travel routes, boats, tram |
 | warrior-guide.md | Warrior talents, rotation, leveling milestones, class quests |
@@ -15,6 +15,8 @@ Search it before answering:  grep -r -i -n "<term>" "$HERMES_HOME/knowledge/" "$
 | professions.md | Professions, camping, Merchant's Favor |
 | vendors-and-trainers.md | Weapon masters, class trainers, vendor notes |
 | sources.md | Every source URL used, with fetch date |
-| UPDATES.log | Log written by the daily and weekly update crons |
+| live/patch-updates.md | Newer patch and news items, appended by the daily cron (not replaced by updates) |
+| live/cache/weekly/ | Wowhead and guide pages cached by the weekly cron |
+| live/UPDATES.log | Log written by the daily and weekly update crons |
 
 Rules: every fact carries its source. If something is not here and not in the message context, say you are unsure rather than guessing.

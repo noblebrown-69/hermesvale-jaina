@@ -35,3 +35,5 @@ Blizzard hotfixes Dec 18, 2026 https://worldofwarcraft.blizzard.com/en-us/news/2
 - Whirlwind Axe (Classic warrior quest at level 30): not verified for WoW Forever in the sources checked on 2026-12-28. Do not give steps or coordinates for it; say it is unverified for Forever.
 - Stance quests (Defensive Stance at 10, Berserker Stance at 30) are trained/quested from warrior trainers in Classic; Forever details not verified here.
 
+## PvP
+- Warrior PvP and duel tools: Charge stuns (known from level 1), Intercept stuns, Hamstring slows by 50%, Mortal Strike (level 40) cuts healing received by 50% for 10 seconds, Spearing Strike dismounts riders. Source: https://foreverdb.net/class/Warrior/arms

@@ -14,7 +14,8 @@ Search it before answering:  bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"
 | dungeons.md | Dungeons by level, new Forever dungeons, raids |
 | professions.md | Professions, camping, Merchant's Favor |
 | vendors-and-trainers.md | Weapon masters, class trainers, vendor notes |
-| lore-factions.md | Lore reference: the bombing of Theramore (who, how, canon names), factions with no part in it (Defias, Scourge, Scarlet Crusade, Burning Legion, Dark Iron dwarves), Alliance and Horde races, and the classic-era vs later-era timeline |
+| lore-factions.md | Lore reference: factions that are not Horde (Defias, Scourge, Scarlet Crusade, Burning Legion, Dark Iron dwarves) and the Alliance and Horde races |
+| lore-theramore.md | The later-era bombing: who, how, canon names (returned only when that name is asked about) |
 | sources.md | Every source URL used, with fetch date |
 | live/patch-updates.md | Newer patch and news items, appended by the daily cron (not replaced by updates) |
 | live/cache/weekly/ | Wowhead and guide pages cached by the weekly cron |

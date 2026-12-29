@@ -57,6 +57,9 @@ Zone ranges marked by that site as Classic's range until Blizzard posts Forever'
 
 The Barrens is Horde territory (103 Horde quests vs 20 Alliance). Alliance players can still quest there, e.g. Lost in Battle is a Horde quest; for Alliance the Barrens is a contested leveling option, reached by boat.
 
+## Faction towns in Hillsbrad Foothills
+- Hillsbrad Foothills: Southshore is the Alliance town; Tarren Mill is the Horde town. Source: https://classicwowforever.com/boats-and-zeppelins/
+
 ## Alliance transport (boats, tram)
 - Deeprun Tram: Ironforge (Tinker Town) <-> Stormwind (Dwarven District).
 - Stormwind Harbor <-> Auberdine (Darkshore).

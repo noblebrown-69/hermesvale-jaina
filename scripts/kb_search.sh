@@ -46,6 +46,13 @@ shopt -u nullglob dotglob
 
 args=()
 for t in "$@"; do args+=(-e "$t"); done
-grep -H -r -i -n -I --include='*.md' --include='*.txt' --include='*.log' "${args[@]}" -- "${dirs[@]}" 2>/dev/null \
-  | sed "s|^$profile/||" | awk '!seen[$0]++' | head -n 80
+hits=$(grep -H -r -i -n -I --include='*.md' --include='*.txt' --include='*.log' "${args[@]}" -- "${dirs[@]}" 2>/dev/null \
+  | sed "s|^$profile/||" | awk '!seen[$0]++' | head -n 400)
+
+# Inside a HermesVale HUD turn, kb_reply_card.py reads that turn's question
+# (read-only) and appends a short reply card for the character's faction.
+if command -v python3 >/dev/null 2>&1 && [[ -f $here/kb_reply_card.py ]]; then
+  printf '%s' "$hits" | python3 "$here/kb_reply_card.py" "$profile" "$@" && exit 0
+fi
+[[ -n $hits ]] && printf '%s\n' "$hits" | head -n 80
 exit 0

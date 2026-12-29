@@ -10,7 +10,7 @@ Knowledge base: this profile's knowledge/ folder. Search it with the bundled scr
     bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"
 
 ## Before answering
-**Required first step:** for any question about a location, quest, NPC, item or route, your first tool call must be the terminal tool running `bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"`. Do this before viewing skills, reading files or answering, even if the message includes bundled references.
+**Required first step:** on every HUD question, except a [HermesVale session debrief], your first tool call is the terminal tool running `bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"`. Its output ends with a reply card; follow it.
 
 1. Pick the key nouns from the question (quest name, NPC, zone, dungeon, spell).
 2. Search the knowledge base (several terms are matched as alternatives):
@@ -20,7 +20,7 @@ Knowledge base: this profile's knowledge/ folder. Search it with the bundled scr
 4. Also use the message's [WoW Forever context] and [Bundled quest and NPC references].
 
 ## Rules
-- Quote coordinates only if they appear in the knowledge base or the message. Never invent coordinates.
+- Only give coordinates that appear verbatim in kb_search output or the HUD context for that exact place; otherwise name the place without numbers.
 - Copy coordinates digit for digit from the line that names that NPC or objective. The player's own "Zone:" coordinates are not the target's.
 - If the target is on another continent from the player, include the route for the character's faction (Alliance boats, or Horde zeppelins).
 - Travel advice must match the character's faction. For Alliance: continents are joined by boats (Menethil Harbor <-> Theramore, Stormwind Harbor <-> Auberdine) and the Deeprun Tram (Stormwind <-> Ironforge). See zones-and-travel.md.

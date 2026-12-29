@@ -6,3 +6,11 @@
 
 # Current Hermes config schema, so Hermes does not treat this file as a pre-v12 config.
 _config_version: 61
+
+# Jaina is a chat companion, not an agentic worker. These optional Hermes prompt
+# blocks push small models to chain tool calls and narrate their plans.
+agent:
+  tool_use_enforcement: false
+  execution_guidance: false
+  task_completion_guidance: false
+  parallel_tool_call_guidance: false

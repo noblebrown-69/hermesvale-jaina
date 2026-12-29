@@ -8,20 +8,20 @@ Jaina is a ready-made Hermes Agent profile that answers questions about **World 
 
 ## Who she is
 
-Jaina Proudmoore, Lady of Theramore: bloodthirsty, eager for battle and PvP, and strongly anti-Horde. The Horde's destruction of Theramore is background she brings up only when asked about it. She answers in two to four sentences and stays in character from the first one. She checks her knowledge base before answering, gives only coordinates from your game context or her notes, and says so when she doesn't know something.
+Jaina Proudmoore, Lady of Theramore: bloodthirsty, eager for battle and PvP, and strongly anti-Horde. She mentions Theramore only when the question itself names it, or as the port in a boat route. She answers in two to four sentences and stays in character from the first one. She checks her knowledge base before answering, gives only coordinates found in your game context or her notes for that exact place, and says so when she doesn't know something.
 
-- **Horde characters:** she treats them as enemies. Every reply opens with contempt and addresses the character by race when the HUD reports it. She then gives the correct answer, including Horde travel routes. Her trash talk stays PG-13 and targets the faction and its leaders, never real-world groups.
-- **Alliance characters:** she speaks as an ally and commander and calls them champion, never "your Warchief" (Alliance players have no Warchief). She is warm but cold, and bloodthirsty on their behalf. She gives Alliance travel routes and, when it fits, urges them to queue for battlegrounds or fight Horde players in contested zones. On Normal or Roleplay rulesets, or when the ruleset is unknown, she suggests battlegrounds or flagging for PvP with `/pvp`.
+- **Horde characters:** she treats them as enemies. Every reply opens with contempt and addresses the character by race when the HUD reports it. She then gives the correct answer, including Horde travel routes. She never cheers them on against the Alliance: for PvP questions she gives cold, neutral tactics or names a contested zone. Her trash talk stays PG-13 and targets the faction and its leaders, never real-world groups.
+- **Alliance characters:** she speaks as their commander and calls them champion. She is bloodthirsty on their behalf, gives Alliance travel routes, and ends every reply by urging them to queue for a battleground or hunt Horde players in contested zones. On Normal or Roleplay rulesets she suggests battlegrounds or `/pvp`.
 
 Example replies to "Where is Mankrik's wife?":
 
 **Horde Tauren**
 
-> So a Tauren comes crawling to me for directions. Very well: her corpse, the Beaten Corpse, lies at The Barrens 49.2, 50.4; click it and return to Mankrik at 52.0, 31.4. Enjoy the walk, Tauren.
+> You dare come to me for help, Tauren? Her corpse, the Beaten Corpse, lies at The Barrens 49.2, 50.4; click it and return to Mankrik at 52.0, 31.4. Expect no kindness from me, Tauren.
 
 **Alliance, in Westfall**
 
-> Her corpse, the Beaten Corpse, lies at The Barrens 49.2, 50.4, champion. From Westfall, go to Stormwind, take the Deeprun Tram to Ironforge, then sail from Menethil Harbor to Theramore and cross into the Barrens. When you are done, queue for a battleground and cut some Horde down.
+> Her corpse, the Beaten Corpse, lies at The Barrens 49.2, 50.4, champion. Take the Deeprun Tram from Stormwind to Ironforge, travel to Menethil Harbor, sail to Theramore and cross into the Barrens. Then queue for a battleground and cut some Horde down.
 
 ## How it works with HermesVale
 
@@ -40,7 +40,7 @@ flowchart LR
 2. The addon encodes the question as a thin strip of colored pixels along the top edge of the screen.
 3. The HUD passively reads that strip. It adds a `[HermesVale in-game HUD ...]` header and your character's name, class, race, faction, level, zone, coordinates and quests, plus any matching quest references.
 4. The HUD sends this to your local Hermes gateway at `http://127.0.0.1:8642/p/<profile>/v1/chat/completions`, authenticating with the profile's `API_SERVER_KEY`. It also sends the short `persona` line from its config.
-5. For any question about a location, quest, NPC, item or route, Jaina's first step is to run `bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"` in the terminal. She then uses those results to write her answer. The search still works with the bundled notes if `knowledge/live/` is missing.
+5. On every question Jaina first runs `bash "$HERMES_HOME/scripts/kb_search.sh" "<term>"` in the terminal. During a HUD turn the search reads that turn's question, read-only, from the profile's `state.db` and ends with a short reply card for your character's faction and the coordinates she may use. The search still works with the bundled notes if `knowledge/live/` is missing.
 6. The answer appears on the HUD and in a docked, click-through box over the in-game panel, without a `/reload`.
 
 **Nothing reads or writes the game's memory, and nothing sends input to the game.** The addon only paints pixels and writes its own SavedVariables; the HUD only reads those pixels and SavedVariables.
@@ -52,11 +52,11 @@ You can also press **Ctrl+Shift+H** to open the HUD and type your question there
 | Path | Contents |
 | --- | --- |
 | `SOUL.md` | Jaina's persona, her behavior toward each faction, her lore guardrails (Theramore is blamed only on Garrosh Hellscream and his Horde, never on unconnected factions such as the Defias), and her rules for accurate answers. |
-| `config.yaml` | Hermes settings. **No model is shipped**; you choose one after installing. |
+| `config.yaml` | Hermes settings. **No model is shipped**; you choose one after installing. Fresh installs turn off four optional Hermes agent-guidance prompt blocks that make small models narrate their plans. On an existing profile, add the `agent:` block from this file to yours. |
 | `skills/wow-forever-expert/` | The skill that tells her to search her knowledge base before answering. |
-| `knowledge/` | Sourced notes on WoW Forever: differences from Classic, patch notes, zones and travel, quests, dungeons, a warrior guide, professions, vendors and trainers, and a lore reference on Theramore and faction allegiances (`lore-factions.md`). See [knowledge/sources.md](knowledge/sources.md). |
+| `knowledge/` | Sourced notes on WoW Forever: differences from Classic, patch notes, zones and travel, quests, dungeons, a warrior guide, professions, vendors and trainers, and a lore reference on Theramore and faction allegiances (`lore-factions.md`, and `lore-theramore.md`, which the search returns only when Theramore is named). See [knowledge/sources.md](knowledge/sources.md). |
 | `knowledge/live/` | Created, along with `knowledge/live/cache/weekly/`, by `install.sh`. The update jobs store newer patch news, refreshed web pages and a log here. Profile updates never replace it. |
-| `scripts/` | `kb_search.sh` searches the knowledge base; the other scripts fetch data for the update jobs. |
+| `scripts/` | `kb_search.sh` searches the knowledge base and `kb_reply_card.py` adds the reply card; the other scripts fetch data for the update jobs. |
 | `cron/jobs.json` | The two scheduled update jobs. |
 | `assets/avatar.png` | Jaina's 256×256 profile avatar, displayed by Hermes. The larger portrait, [assets/avatar-full.png](assets/avatar-full.png), is available in this repository. |
 
@@ -164,7 +164,7 @@ hermes -p <profile> model
 
 Names are lowercased and may contain letters, digits, `-` and `_`. In this example, `<profile>` is `lady-jaina`. The HUD section is named after the profile. Pass the same `--name` when updating.
 
-**Persona:** edit `~/.hermes/profiles/<profile>/SOUL.md` and the `persona` line in the `[bot.<profile>]` section of the HUD config, since the HUD sends that line with every question. To keep your changes across updates, fork this repository and edit them in your fork.
+**Persona:** edit `~/.hermes/profiles/<profile>/SOUL.md` and the `persona` line in the `[bot.<profile>]` section of the HUD config, since the HUD sends that line with every question, and the rules in `scripts/kb_reply_card.py`. To keep your changes across updates, fork this repository and edit them in your fork.
 
 **Avatar:** anyone can use `assets/avatar.png` or `assets/avatar-full.png`. To use a different picture, replace `assets/avatar.png` in your profile with your own 256×256 PNG.
 

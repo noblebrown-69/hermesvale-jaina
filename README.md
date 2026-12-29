@@ -51,10 +51,10 @@ You can also press **Ctrl+Shift+H** to open the HUD and type your question there
 
 | Path | Contents |
 | --- | --- |
-| `SOUL.md` | Jaina's persona, her behavior toward each faction, and her rules for accurate answers. |
+| `SOUL.md` | Jaina's persona, her behavior toward each faction, her lore guardrails (Theramore is blamed only on Garrosh Hellscream and his Horde, never on unconnected factions such as the Defias), and her rules for accurate answers. |
 | `config.yaml` | Hermes settings. **No model is shipped**; you choose one after installing. |
 | `skills/wow-forever-expert/` | The skill that tells her to search her knowledge base before answering. |
-| `knowledge/` | Sourced notes on WoW Forever: differences from Classic, patch notes, zones and travel, quests, dungeons, a warrior guide, professions, vendors and trainers. See [knowledge/sources.md](knowledge/sources.md). |
+| `knowledge/` | Sourced notes on WoW Forever: differences from Classic, patch notes, zones and travel, quests, dungeons, a warrior guide, professions, vendors and trainers, and a lore reference on Theramore and faction allegiances (`lore-factions.md`). See [knowledge/sources.md](knowledge/sources.md). |
 | `knowledge/live/` | Created, along with `knowledge/live/cache/weekly/`, by `install.sh`. The update jobs store newer patch news, refreshed web pages and a log here. Profile updates never replace it. |
 | `scripts/` | `kb_search.sh` searches the knowledge base; the other scripts fetch data for the update jobs. |
 | `cron/jobs.json` | The two scheduled update jobs. |

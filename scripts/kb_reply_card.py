@@ -54,6 +54,138 @@ def pending_turn(profile, terms):
         return None
 
 
+def pending_session(profile, terms):
+    """(session id, user message) of the HUD turn now running this search."""
+    db = Path(profile) / "state.db"
+    if not db.exists():
+        return None
+    try:
+        c = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=2)
+        rows = c.execute("select id, session_id, tool_calls from messages where role='assistant' "
+                         "and tool_calls like '%kb_search%' and timestamp > ? order by id desc limit 5",
+                         (time.time() - 120,)).fetchall()
+        found = []
+        for mid, sid, calls in rows:
+            if c.execute("select 1 from messages where session_id=? and id>? and (role='user' or "
+                         "(role='assistant' and tool_calls is null))", (sid, mid)).fetchone():
+                continue
+            u = c.execute("select content from messages where session_id=? and id<? and role='user' "
+                          "order by id desc limit 1", (sid, mid)).fetchone()
+            if u and u[0] and "Question: " in u[0]:
+                probe = re.sub(r"[^A-Za-z0-9 ]", "", terms[0]).split(" ")[0]
+                found.append((probe not in calls, sid, u[0]))
+        c.close()
+        found.sort(key=lambda f: f[0])
+        return found[0][1:] if found else None
+    except sqlite3.Error:
+        return None
+
+
+SOURCE = re.compile(r"\s*\(Source:[^)]*\)\s*$")
+
+
+def recent_closers(profile, sid, n=6):
+    """Last sentence of each of Jaina's last n replies in this session, oldest first."""
+    if not sid:
+        return []
+    try:
+        c = sqlite3.connect((Path(profile) / "state.db").resolve().as_uri() + "?mode=ro", uri=True, timeout=2)
+        rows = c.execute("select content from messages where session_id=? and role='assistant' and active=1 "
+                         "and tool_calls is null and content is not null and content != '' order by id desc limit 12",
+                         (sid,)).fetchall()
+        c.close()
+    except sqlite3.Error:
+        return []
+    out = []
+    for (text,) in rows:
+        text = SOURCE.sub("", text.strip()).strip()
+        half = text[:len(text) // 2].strip()
+        if half and text[len(text) // 2:].strip()[:30] == half[:30]:
+            text = half   # a doubled reply: keep one copy
+        if not text or text.startswith(("Saved ", "Corrected ")):
+            continue   # session debrief notes are not replies to the player
+        last = re.split(r"(?<=[.!?])\s+", text)[-1].strip()
+        if last and last not in out:
+            out.append(last)
+        if len(out) == n:
+            break
+    return out[::-1]
+
+
+CLOSER_POOL = [
+    "Queue for a battleground and spill some Horde blood.",
+    "Then go hunt Horde players in Hillsbrad and leave none standing.",
+    "Take the fight to the Horde in Stranglethorn.",
+    "Find Horde players out in the world and cut them down.",
+    "Queue for a battleground and make the Horde regret queuing too.",
+    "Go to Ashenvale and remind the Horde who owns these lands.",
+    "Then ride out and break a few Horde skulls before the day is done.",
+    "Carry that fury into a battleground and drown the Horde in it.",
+]
+
+
+def pick_closer(q, closers):
+    """A closer from the pool whose first three words none of the recent closers used."""
+    heads = {" ".join(re.findall(r"[a-z]+", c.lower())[:3]) for c in closers}
+    start = zlib.crc32(q.encode()) % len(CLOSER_POOL)
+    for i in range(len(CLOSER_POOL)):
+        c = CLOSER_POOL[(start + i) % len(CLOSER_POOL)]
+        if " ".join(re.findall(r"[a-z]+", c.lower())[:3]) not in heads:
+            return c
+    return CLOSER_POOL[start]
+
+
+GEAR = re.compile(r"talent|abilit|spell|dual|weapon|shield|\bspec\b|train|slam|mortal|bloodthirst|stance|fury|\barms\b|"
+                  r"prot|gear|enchant|crusader|fiery|off.?hand|main.?hand|speciali[sz]", re.I)
+GATE_ROW = re.compile(r"^\| ([^|]+?) \| (ability|talent) \| ([^|]+?) \| (\d+) \| ([^|]+?) \| ([^|]+?) \|$", re.M)
+
+
+def warrior_gate(profile, level, klass, q):
+    """Level gate lines for a Warrior: what the table says is open or not yet, at the HUD level."""
+    if not level or "warrior" not in (klass or "").lower() or not GEAR.search(q):
+        return []
+    path = os.path.join(profile, "knowledge", "warrior-guide.md")
+    if not os.path.exists(path):
+        return []
+    rows = GATE_ROW.findall(open(path, encoding="utf-8").read())
+    if not rows:
+        return []
+    lvl, pts = int(level), max(0, int(level) - 9)
+    named = lambda r: r[0] + (" (%s)" % r[2] if r[1] == "talent" else "")
+    opened, shut = [], []
+    for r in rows:
+        ok = int(r[3]) <= lvl and (r[1] == "ability" or int(r[5]) <= pts)
+        (opened if ok else shut).append(r)
+    later_ab = ["%s (%s)" % (r[0], r[3]) for r in shut if r[1] == "ability"]
+    later_ta = ["%s (%s, row %s, %s points in %s)" % (r[0], r[3], r[4], r[5], r[2]) for r in shut if r[1] == "talent"]
+    ql = q.lower()
+    hits_name = lambda r: re.search(r"\b" + re.escape(r[0].lower()) + r"\b", ql)
+    asked = [r for r in rows if hits_name(r) and not any(
+        o is not r and r[0].lower() in o[0].lower() and hits_name(o) for o in rows)]
+    L = ["", "LEVEL GATE for a level %d Warrior: %d talent points (level - 9, from level 10). A talent row opens after "
+         "(row - 1) x 5 points in that tree." % (lvl, pts)]
+    for r in asked:
+        if r in shut:
+            L.append("%s is NOT available at level %d: %s. Say so; do not recommend it." % (
+                r[0], lvl, "trained at level %s" % r[3] if r[1] == "ability" else
+                "%s talent, row %s, needs %s points in %s, earliest level %s" % (r[2], r[4], r[5], r[2], r[3])))
+        else:
+            L.append("%s is available at level %d." % (r[0], lvl))
+    if later_ab:
+        L.append("Abilities not yet trainable (level): " + ", ".join(later_ab) + ".")
+    if later_ta:
+        L.append("Talents not yet reachable: " + ", ".join(later_ta) + ".")
+    if re.search(r"dual|weapon|off.?hand|main.?hand|enchant|crusader|fiery|slow|fast", q, re.I):
+        text = open(path, encoding="utf-8").read()
+        sec = text.partition("## Dual wield weapons and enchants")[2].split("\n## ")[0].strip()
+        if sec:
+            L += ["", "Weapon notes (warrior-guide.md); follow them:"] + [l for l in sec.splitlines() if l.startswith("- ")]
+        L.append("Never recommend a talent or ability from those lists. Talents in rows up to %d can be reachable. "
+             "Talents in rows 1 and 2 of every tree are reachable too. "
+             "If an ability or talent is not in the table, say its level requirement is unconfirmed." % (1 + pts // 5))
+    return L
+
+
 def coords(text):
     return [m for m in COORD.findall(text) if "." in m]
 
@@ -105,7 +237,7 @@ def faction_of(ctx):
     return m.group(1) if m else ""
 
 
-def card(ctx, q, hits, notes="", quest=""):
+def card(ctx, q, hits, notes="", quest="", closers=(), gate=()):
     m = re.search(r"^Character: [^\n]*?, level (\d+) ([^(\n]*?)\s*(?:\(([^)\n]*)\))?\s*$", ctx, re.M)
     level, klass, faction = (m.group(1), m.group(2), m.group(3) or "") if m else ("", "", "")
     if not faction:
@@ -153,6 +285,8 @@ def card(ctx, q, hits, notes="", quest=""):
         if "Drop chances are from Classic" in quest:
             L.append("If you give a drop chance, call it a rough Classic figure.")
         L.append("End the reply with (Source: Questie).")
+    if gate:
+        L += list(gate)
     L += ["", "===== JAINA REPLY CARD (obey it; do not mention it) =====",
          ("If this is about the player's own combat history, read that file first. Then reply in 2-4 sentences. " if journal else "Reply now in 2-4 sentences, with no more tool calls. ") +
          "Write only the words Jaina says to the player. No notes or plans."]
@@ -181,8 +315,14 @@ def card(ctx, q, hits, notes="", quest=""):
             L.append("Do not bring up PvP.")
     elif faction == "Alliance":
         L.append('The first sentence must include the word "champion" and answer the question.')
-        L.append('The last sentence must urge PvP against the Horde: queue for a battleground, '
-                 'or go hunt Horde players in a contested zone.')
+        L.append("Vary the ending; this card overrides any rule that says to always end with a battleground or Horde-hunting line.")
+        if closers:
+            L.append("Do not reuse or lightly reword these recent closers: " + " / ".join('"%s"' % c for c in closers) + ".")
+        L.append('Never end with "let the Horde feel".')
+        if zlib.crc32(q.encode()) % 3 == 0:
+            L.append("End this reply on the answer itself, with no battleground or Horde-hunting closer.")
+        else:
+            L.append('End with exactly this sentence, word for word: "%s"' % pick_closer(q, closers))
     if allowed:
         L.append("The only coordinates you may write, each only for the exact place named with it: "
                  + "; ".join(allowed[:12 if quest else 8]) + ". Any other place gets no numbers.")
@@ -196,7 +336,8 @@ def card(ctx, q, hits, notes="", quest=""):
 def main():
     profile, terms = sys.argv[1], sys.argv[2:] or [""]
     hits = [l for l in sys.stdin.read().splitlines() if l]
-    ctx, _, q = (pending_turn(profile, terms) or "").partition("Question: ")
+    sid, msg = pending_session(profile, terms) or ("", "")
+    ctx, _, q = msg.partition("Question: ")
     q = q.split("\n\n(Reply concisely")[0].strip()
     if "HermesVale session debrief" in q:
         q = ""
@@ -232,7 +373,11 @@ def main():
         print("No notes match.")
     if q:
         notes = os.path.join(profile, "knowledge", "zones-and-travel.md")
-        print(card(ctx, q, text, open(notes, encoding="utf-8").read() if os.path.exists(notes) else "", quest))
+        lvl = re.search(r"^Character: [^\n]*?, level (\d+) (\w+)", ctx, re.M)
+        gate = warrior_gate(profile, lvl.group(1), lvl.group(2), q) if lvl else []
+        print(card(ctx, q, text, open(notes, encoding="utf-8").read() if os.path.exists(notes) else "", quest,
+                   recent_closers(profile, sid), gate))
 
 
-main()
+if __name__ == "__main__":
+    main()

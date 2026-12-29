@@ -165,8 +165,20 @@ def mentions(title, q, terms, progress=""):
     return any(len(norm(x)) > 4 and inside(norm(x), tail) and inside(norm(x), nq) and len(words(x)) >= min(2, len(tw)) for x in terms)
 
 
+ASKS_UPDATES = re.compile(r"\b(?:what|which|any|did|has|have)\b.*\bquests?\b.*\b(?:changed|updated|removed|been added)|\b(?:changed|updated|removed) quests\b|\bquest (?:updates?|changes?|changelog)\b", re.I)
+
+def updates(profile):
+    """The newest section of the changelog written by quest_update.py, or ''."""
+    path = os.path.join(profile, "knowledge", "live", "quest-updates.md")
+    if not os.path.exists(path): return ""
+    with open(path, encoding="utf-8") as f: parts = f.read().split("\n## ")
+    return "LATEST QUEST UPDATE " + "\n".join(parts[1].strip().splitlines()[:16]) if len(parts) > 1 else ""
+
 def for_turn(profile, ctx, q, terms=()):
     """Quest cards for one HUD question, or ''."""
+    if ASKS_UPDATES.search(q.split("(Reply concisely")[0]):
+        u = updates(profile)
+        if u: return u
     path = os.path.join(profile, "data", "quests.sqlite")
     if not os.path.exists(path): return ""
     m = re.search(r"^Character: [^\n]*?, level (\d+)[^\n(]*(?:\((Horde|Alliance)\))?", ctx, re.M)

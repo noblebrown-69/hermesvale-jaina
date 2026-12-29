@@ -112,7 +112,10 @@ mkdir -p "$PDIR/knowledge/live" "$PDIR/knowledge/live/cache/weekly"
 
 # Local quest index, built here from a pinned QuestieDB release. Optional: without it
 # Jaina answers from the notes alone.
-if (( BUILD_QUESTS )) && [[ -f "$PDIR/scripts/quest_index_build.py" ]]; then
+if (( BUILD_QUESTS )) && [[ -f "$PDIR/data/quest-update/state.json" && -f "$PDIR/scripts/quest_update.py" ]]; then
+  # Automatic updates are on; rebuilding the pinned release could go backwards.
+  python3 "$PDIR/scripts/quest_update.py" || say "WARNING: quest update check failed; run later: python3 $PDIR/scripts/quest_update.py"
+elif (( BUILD_QUESTS )) && [[ -f "$PDIR/scripts/quest_index_build.py" ]]; then
   python3 "$PDIR/scripts/quest_index_build.py" || say "WARNING: quest index not built; run later: python3 $PDIR/scripts/quest_index_build.py"
 fi
 

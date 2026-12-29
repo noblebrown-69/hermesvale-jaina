@@ -56,7 +56,7 @@ You can also press **Ctrl+Shift+H** to open the HUD and type your question there
 | `skills/wow-forever-expert/` | The skill that tells her to search her knowledge base before answering. |
 | `knowledge/` | Sourced notes on WoW Forever: differences from Classic, patch notes, zones and travel, quests, dungeons, a warrior guide, professions, vendors and trainers, and a lore reference on Theramore and faction allegiances (`lore-factions.md`, and `lore-theramore.md`, which the search returns only when Theramore is named). See [knowledge/sources.md](knowledge/sources.md). |
 | `knowledge/live/` | Created, along with `knowledge/live/cache/weekly/`, by `install.sh`. The update jobs store newer patch news, refreshed web pages and a log here. Profile updates never replace it. |
-| `scripts/` | `kb_search.sh` searches the knowledge base and `kb_reply_card.py` adds the reply card and `voice_rules.txt` holds the rules the HUD always attaches; `quest_index_build.py`, `quest_lookup.py` and `quest_fixes.json` provide the [quest lookup](#quest-lookup); the other scripts fetch data for the update jobs. |
+| `scripts/` | `kb_search.sh` searches the knowledge base and `kb_reply_card.py` adds the reply card and `voice_rules.txt` holds the rules the HUD always attaches; `quest_index_build.py`, `quest_update.py`, `quest_lookup.py` and `quest_fixes.json` provide the [quest lookup](#quest-lookup); the other scripts fetch data for the update jobs. |
 | `cron/jobs.json` | The two scheduled update jobs. |
 | `assets/avatar.png` | Jaina's 256×256 profile avatar, displayed by Hermes. The larger portrait, [assets/avatar-full.png](assets/avatar-full.png), is available in this repository. |
 
@@ -153,9 +153,27 @@ bash `/.hermes/profiles/<profile>/scripts/kb_search.sh --quest --faction Horde "
 ```
 
 - **Lookup.** During a HUD turn, `kb_reply_card.py` calls `scripts/quest_lookup.py`. It uses a quest id from the question or from the HUD's quest list (HermesVale 0.5.2 or later), then the quest name, then a close spelling. The matching quest card comes before the notes, and its coordinates are the ones Jaina may cite.
-- **Corrections.** `scripts/quest_fixes.json` holds a few hand corrections, each with a reason and a source. An entry with `"faction"` applies to that faction only. Rebuild the index after editing it.
+- **Corrections.** `scripts/quest_fixes.json` holds a few hand corrections, each with a reason and a source. An entry with `"faction"` applies to that faction only. Rebuild the index after editing it, or run `quest_update.py` if you use automatic updates.
 - **Drop chances** come from Classic tables and are labelled that way.
 - **Classic fallback.** Classic quests are never matched by id. None are shipped. If you add `data/classic-quests.json`, a list of objects with `name`, `giver`, `zone`, `end` and `text`, a command-line lookup with `--giver` and `--zone` can fall back to it when all three match. The result is tagged as unverified Classic data and carries no coordinates.
+
+### Keeping quest data current
+
+`scripts/quest_update.py` keeps the index up to date. It is optional and uses systemd user units on Linux.
+
+```bash
+python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --install-timer   # add --wow DIR if the game is not found
+python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --now             # check now
+python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --rollback        # go back to the previous index
+python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --accept          # apply an update the safety check refused
+systemctl --user disable --now quest-update-<profile>.timer quest-update-<profile>.path   # turn it off
+```
+
+- **When.** A check runs when the client build in the game's `.build.info` changes, when the installed QuestieDB addon or `quest_fixes.json` changes, and once a week. A timer looks once a day at about 06:40 and does nothing unless a check is due. After a game update that came before new quest data, it looks again daily for up to a week.
+- **Source.** If the QuestieDB addon is installed in `_forever_/Interface/AddOns` and is at least as new as the index, its data is used. Otherwise the updater downloads the latest stable Forever release of QuestieDB from GitHub, verifies the SHA-256 GitHub publishes and records it for that release. It never moves to an older version and never asks a model for data.
+- **Safety.** The new index is built separately, with `quest_fixes.json` applied, and compared with the old one. If more than 10% of quests would disappear, more than half would change, or the data format moved, the old index stays. The two previous indexes are kept in `data/quest-update/rollback/`.
+- **What Jaina sees.** Only a short summary of new, removed and changed quests, in `knowledge/live/quest-updates.md`. Asking "which quests changed?" in the HUD brings up the latest one. Full comparisons are in `data/quest-update/diffs/`.
+- **Review.** `data/quest-update/review.md` lists refused updates, corrected quests whose upstream data changed, and changed quests that `knowledge/quests.md` covers. Pass `--notes FILE` with `--install-timer` to watch another notes file.
 
 ## The update jobs
 
@@ -191,7 +209,7 @@ Names are lowercased and may contain letters, digits, `-` and `_`. In this examp
 
 The connection between the HUD and Hermes is local only. The HUD sends your questions and character context to the local Hermes gateway, and Hermes binds its API server to `127.0.0.1` by default; keep that default. The API key stays in your profile with mode 600, and the installer never prints it.
 
-With a local model, your questions and game context stay on your computer. If you choose a hosted model, Hermes sends them to that provider. The update jobs separately download public web pages and send no character or chat data.
+With a local model, your questions and game context stay on your computer. If you choose a hosted model, Hermes sends them to that provider. The update jobs separately download public web pages, and the optional quest updater contacts GitHub for QuestieDB releases. Neither sends character or chat data.
 
 ## License
 

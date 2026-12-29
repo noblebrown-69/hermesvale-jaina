@@ -351,6 +351,44 @@ class Builder:
             else: yield i, "Alliance", a; yield i, "Horde", h
 
 
+def zip_files(blob):
+    z = zipfile.ZipFile(io.BytesIO(blob))
+    return {n: z.read(n).decode("utf-8", "replace") for n in z.namelist() if n.endswith((".lua", ".toc"))}
+
+def dir_files(path):
+    """The same view of an installed QuestieDB addon folder."""
+    files = {}
+    for sub in ("src", "support/Forever"):
+        for root, _, names in os.walk(os.path.join(path, sub)):
+            for n in names:
+                if n.endswith(".lua"):
+                    p = os.path.join(root, n)
+                    with open(p, encoding="utf-8", errors="replace", newline="") as f:
+                        files["QuestieDB/" + os.path.relpath(p, path).replace(os.sep, "/")] = f.read()
+    with open(os.path.join(path, "QuestieDB_Forever.toc"), encoding="utf-8", errors="replace", newline="") as f:
+        files["QuestieDB/QuestieDB_Forever.toc"] = f.read()
+    return files
+
+def load_fixes(path):
+    return json.load(open(path, encoding="utf-8"))["fixes"] if os.path.exists(path) else []
+
+def write_index(out, rows, meta):
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    tmp = out + ".tmp"
+    if os.path.exists(tmp): os.remove(tmp)
+    c = sqlite3.connect(tmp)
+    c.executescript("create table meta(k text primary key, v text);"
+                    "create table quest(id integer, side text, name text, norm text, faction text, level integer, zone text, rec text, primary key(id, side));"
+                    "create index quest_norm on quest(norm);")
+    c.executemany("insert into meta values(?,?)", [("built", time.strftime("%Y-%m-%d"))] + list(meta.items()))
+    c.executemany("insert into quest values(?,?,?,?,?,?,?,?)",
+                  [(i, s, r["name"], norm(r["name"]), r["faction"], r["level"], r["zone"], json.dumps(r, separators=(",", ":"), ensure_ascii=False)) for i, s, r in rows])
+    n = c.execute("select count(distinct id) from quest").fetchone()[0]
+    c.commit(); c.execute("vacuum"); c.close()
+    os.replace(tmp, out)
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=os.path.join(os.path.dirname(HERE), "data", "quests.sqlite"))
@@ -363,24 +401,8 @@ def main():
         with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "quest-index-build"}), timeout=120) as resp:
             blob = resp.read()
     if hashlib.sha256(blob).hexdigest() != SHA256: sys.exit("checksum mismatch; index not built")
-    z = zipfile.ZipFile(io.BytesIO(blob))
-    files = {n: z.read(n).decode("utf-8", "replace") for n in z.namelist() if n.endswith((".lua", ".toc"))}
-    fixes = json.load(open(args.fixes, encoding="utf-8"))["fixes"] if os.path.exists(args.fixes) else []
-    b = Builder(files, fixes)
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    tmp = args.out + ".tmp"
-    if os.path.exists(tmp): os.remove(tmp)
-    c = sqlite3.connect(tmp)
-    c.executescript("create table meta(k text primary key, v text);"
-                    "create table quest(id integer, side text, name text, norm text, faction text, level integer, zone text, rec text, primary key(id, side));"
-                    "create index quest_norm on quest(norm);")
-    c.executemany("insert into meta values(?,?)", [("questie", VERSION), ("commit", b.meta.get("X-BUILD-COMMIT", "")), ("build", BUILD),
-                                                  ("built", time.strftime("%Y-%m-%d")), ("source", URL)])
-    c.executemany("insert into quest values(?,?,?,?,?,?,?,?)",
-                  [(i, s, r["name"], norm(r["name"]), r["faction"], r["level"], r["zone"], json.dumps(r, separators=(",", ":"), ensure_ascii=False)) for i, s, r in b.rows()])
-    n = c.execute("select count(distinct id) from quest").fetchone()[0]
-    c.commit(); c.execute("vacuum"); c.close()
-    os.replace(tmp, args.out)
+    b = Builder(zip_files(blob), load_fixes(args.fixes))
+    n = write_index(args.out, b.rows(), {"questie": VERSION, "commit": b.meta.get("X-BUILD-COMMIT", ""), "build": BUILD, "source": URL})
     print("Indexed %d quests from QuestieDB %s into %s (%.1f MB)" % (n, VERSION, args.out, os.path.getsize(args.out) / 1e6))
 
 if __name__ == "__main__":

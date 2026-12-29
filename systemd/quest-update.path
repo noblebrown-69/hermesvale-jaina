@@ -1,0 +1,8 @@
+[Unit]
+Description=Check the quest index when the game client updates
+
+[Path]
+PathChanged=@BUILD_INFO@
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep the @PROFILE@ quest index current
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart="@PYTHON@" "@SCRIPT@" --profile "@PROFILE_DIR@"
+TimeoutStartSec=15min

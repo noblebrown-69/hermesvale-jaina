@@ -5,7 +5,7 @@
   python3 quest_update.py --now           check now
   python3 quest_update.py --rollback      go back to the previous index
   python3 quest_update.py --accept        apply an update the safety gate refused
-  python3 quest_update.py --install-timer [--wow DIR]
+  python3 quest_update.py --install-timer [--wow DIR] [--dry-run]
 
 A check is due when the client build in .build.info, the installed QuestieDB
 addon or quest_fixes.json changed, or a week has passed. The installed
@@ -303,7 +303,7 @@ class Updater:
         self.log = os.path.join(self.profile, "knowledge", "live", "quest-updates.md")
         self.review = os.path.join(self.dir, "review.md")
         self.backups = os.path.join(self.dir, "rollback")
-        os.makedirs(self.backups, exist_ok=True)
+        if not getattr(a, "dry_run", False): os.makedirs(self.backups, exist_ok=True)
         self.cfg = jload(os.path.join(self.dir, "config.json"), {})
         self.state = jload(os.path.join(self.dir, "state.json"), {})
         self.fixes_path = a.fixes or os.path.join(HERE, "quest_fixes.json")
@@ -432,22 +432,40 @@ class Updater:
 
     def install(self):
         root = find_wow(self.a.wow or self.cfg.get("wow_root", ""))
-        if root: self.cfg["wow_root"] = root
-        if self.a.notes: self.cfg["notes"] = [os.path.abspath(os.path.expanduser(p)) for p in self.a.notes]
-        jput(os.path.join(self.dir, "config.json"), self.cfg)
+        dry = self.a.dry_run
+        if not dry:
+            if root: self.cfg["wow_root"] = root
+            if self.a.notes: self.cfg["notes"] = [os.path.abspath(os.path.expanduser(p)) for p in self.a.notes]
+            jput(os.path.join(self.dir, "config.json"), self.cfg)
         units = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "systemd", "user")
-        name = "quest-update-" + os.path.basename(self.profile)
+        profile = os.path.basename(self.profile)
+        name = "quest-update-" + profile
         q = lambda p: p.replace("%", "%%")
-        put(os.path.join(units, name + ".service"),
-            "[Unit]\nDescription=Keep the %s quest index current\nStartLimitIntervalSec=0\n\n[Service]\nType=oneshot\nNice=10\n"
-            "ExecStart=\"%s\" \"%s\" --profile \"%s\"\nTimeoutStartSec=15min\n" % (os.path.basename(self.profile), q(sys.executable), q(os.path.abspath(__file__)), q(self.profile)))
-        put(os.path.join(units, name + ".timer"),
-            "[Unit]\nDescription=Daily quest index check\n\n[Timer]\nOnCalendar=*-*-* 06:40\nRandomizedDelaySec=10min\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n")
+        fill = {"@PROFILE@": profile, "@PYTHON@": q(sys.executable), "@SCRIPT@": q(os.path.abspath(__file__)),
+                "@PROFILE_DIR@": q(self.profile), "@BUILD_INFO@": q(os.path.join(root, ".build.info")) if root else ""}
+        def template(kind):
+            # Templates ship in systemd/ next to scripts/; a copy inside scripts/ also works.
+            for d in (os.path.join(os.path.dirname(HERE), "systemd"), os.path.join(HERE, "systemd")):
+                p = os.path.join(d, "quest-update." + kind)
+                if os.path.exists(p):
+                    text = open(p, encoding="utf-8").read()
+                    for k, v in fill.items(): text = text.replace(k, v)
+                    return text
+            sys.exit("Missing systemd/quest-update.%s; reinstall the profile from the repository." % kind)
+        files = {name + ".service": template("service"), name + ".timer": template("timer")}
         on = [name + ".timer"]
         if root:
-            put(os.path.join(units, name + ".path"),
-                "[Unit]\nDescription=Check the quest index when the game client updates\n\n[Path]\nPathChanged=%s\n\n[Install]\nWantedBy=default.target\n" % q(os.path.join(root, ".build.info")))
+            files[name + ".path"] = template("path")
             on.append(name + ".path")
+        else:
+            say("World of Warcraft folder not found; the path watcher is skipped. Pass --wow DIR to add it.")
+        if dry:
+            say("Dry run: nothing is written and systemd is not touched.")
+            for fn, text in files.items():
+                say("\n--- %s ---" % os.path.join(units, fn)); sys.stdout.write(text)
+            say("\nWould enable: " + " and ".join(on))
+            return 0
+        for fn, text in files.items(): put(os.path.join(units, fn), text)
         subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
         subprocess.run(["systemctl", "--user", "enable", "--now"] + on, check=True)
         say("Enabled " + " and ".join(on))
@@ -465,9 +483,11 @@ def main():
     ap.add_argument("--release-api", help=argparse.SUPPRESS)
     g = ap.add_mutually_exclusive_group()
     for f in ("--now", "--accept", "--rollback", "--install-timer"): g.add_argument(f, action="store_true")
+    ap.add_argument("--dry-run", action="store_true", help="with --install-timer: print the unit files instead of installing them")
     a = ap.parse_args()
     u = Updater(a)
     if a.install_timer: return u.install()
+    if a.dry_run: sys.exit("--dry-run only works with --install-timer")
     lock = open(os.path.join(u.dir, "lock"), "w")
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError: say("Another update is running."); return 0

@@ -58,6 +58,7 @@ You can also press **Ctrl+Shift+H** to open the HUD and type your question there
 | `knowledge/live/` | Created, along with `knowledge/live/cache/weekly/`, by `install.sh`. The update jobs store newer patch news, refreshed web pages and a log here. Profile updates never replace it. |
 | `scripts/` | `kb_search.sh` searches the knowledge base and `kb_reply_card.py` adds the reply card and `voice_rules.txt` holds the rules the HUD always attaches; `quest_index_build.py`, `quest_update.py`, `quest_lookup.py` and `quest_fixes.json` provide the [quest lookup](#quest-lookup); the other scripts fetch data for the update jobs. |
 | `cron/jobs.json` | The two scheduled update jobs. |
+| `systemd/` | Templates for the optional quest updater's systemd user units, filled in by `quest_update.py --install-timer`. See [docs/QUEST-DATA.md](docs/QUEST-DATA.md). |
 | `assets/avatar.png` | Jaina's 256×256 profile avatar, displayed by Hermes. The larger portrait, [assets/avatar-full.png](assets/avatar-full.png), is available in this repository. |
 
 ## Requirements
@@ -146,10 +147,10 @@ Jaina can answer quest questions from a local index of WoW Forever quests: giver
 The repository ships only the code. `install.sh` runs `scripts/quest_index_build.py`, which downloads the pinned Forever release v1.1.19 of [QuestieDB](https://github.com/Questie/QuestieDB), checks its SHA-256 and writes `data/quests.sqlite` inside the profile. That file is for local use; do not redistribute it. If the build fails, or you pass `--no-quests`, Jaina keeps answering from her notes.
 
 ```bash
-python3 `/.hermes/profiles/<profile>/scripts/quest_index_build.py              # build or rebuild
-python3 `/.hermes/profiles/<profile>/scripts/quest_index_build.py --zip FILE   # use a downloaded copy
-bash `/.hermes/profiles/<profile>/scripts/kb_search.sh --quest 20
-bash `/.hermes/profiles/<profile>/scripts/kb_search.sh --quest --faction Horde "Special Deliveries"
+python3 ~/.hermes/profiles/<profile>/scripts/quest_index_build.py              # build or rebuild
+python3 ~/.hermes/profiles/<profile>/scripts/quest_index_build.py --zip FILE   # use a downloaded copy
+bash ~/.hermes/profiles/<profile>/scripts/kb_search.sh --quest 20
+bash ~/.hermes/profiles/<profile>/scripts/kb_search.sh --quest --faction Horde "Special Deliveries"
 ```
 
 - **Lookup.** During a HUD turn, `kb_reply_card.py` calls `scripts/quest_lookup.py`. It uses a quest id from the question or from the HUD's quest list (HermesVale 0.5.2 or later), then the quest name, then a close spelling. The matching quest card comes before the notes, and its coordinates are the ones Jaina may cite.
@@ -159,21 +160,24 @@ bash `/.hermes/profiles/<profile>/scripts/kb_search.sh --quest --faction Horde "
 
 ### Keeping quest data current
 
-`scripts/quest_update.py` keeps the index up to date. It is optional and uses systemd user units on Linux.
+`scripts/quest_update.py` keeps the index current when the game or QuestieDB changes. It is optional (**opt-in**) and uses systemd user units on Linux. `install.sh` builds the index but does not schedule updates; `--no-quests` skips the index entirely. No model fetches or writes quest data.
 
 ```bash
-python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --install-timer   # add --wow DIR if the game is not found
+python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --install-timer   # turn automatic updates on; add --wow DIR if the game is not found
+python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --install-timer --dry-run   # show the unit files without installing them
 python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --now             # check now
 python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --rollback        # go back to the previous index
 python3 ~/.hermes/profiles/<profile>/scripts/quest_update.py --accept          # apply an update the safety check refused
 systemctl --user disable --now quest-update-<profile>.timer quest-update-<profile>.path   # turn it off
 ```
 
-- **When.** A check runs when the client build in the game's `.build.info` changes, when the installed QuestieDB addon or `quest_fixes.json` changes, and once a week. A timer looks once a day at about 06:40 and does nothing unless a check is due. After a game update that came before new quest data, it looks again daily for up to a week.
-- **Source.** If the QuestieDB addon is installed in `_forever_/Interface/AddOns` and is at least as new as the index, its data is used. Otherwise the updater downloads the latest stable Forever release of QuestieDB from GitHub, verifies the SHA-256 GitHub publishes and records it for that release. It never moves to an older version and never asks a model for data.
-- **Safety.** The new index is built separately, with `quest_fixes.json` applied, and compared with the old one. If more than 10% of quests would disappear, more than half would change, or the data format moved, the old index stays. The two previous indexes are kept in `data/quest-update/rollback/`.
-- **What Jaina sees.** Only a short summary of new, removed and changed quests, in `knowledge/live/quest-updates.md`. Asking "which quests changed?" in the HUD brings up the latest one. Full comparisons are in `data/quest-update/diffs/`.
-- **Review.** `data/quest-update/review.md` lists refused updates, corrected quests whose upstream data changed, and changed quests that `knowledge/quests.md` covers. Pass `--notes FILE` with `--install-timer` to watch another notes file.
+- **When.** A daily timer at about 06:40 checks whether anything changed, and a path watcher checks as soon as the client build in the game's `.build.info` changes. A check is due when the client build, the installed QuestieDB addon or `quest_fixes.json` changed, or a week has passed.
+- **Source.** The installed QuestieDB addon, if it is at least as new as the index; otherwise the latest stable Forever release of QuestieDB on GitHub, checked against its SHA-256. It never downgrades.
+- **Safety.** If more than 10% of quests would disappear, more than half would change, or QuestieDB renumbered the fields the builder reads, the old index stays. The two previous indexes are kept for `--rollback`.
+- **Output.** A short changelog for Jaina in `knowledge/live/quest-updates.md`, and items to check by hand in `data/quest-update/review.md`.
+- **Data.** QuestieDB data is never committed; each user generates the index locally.
+
+The full details, including the unit templates, rollback and accept, every safety check and troubleshooting, are in [docs/QUEST-DATA.md](docs/QUEST-DATA.md). [HermesVale](https://github.com/noblebrown-69/HermesVale) describes the same pipeline from the HUD side in its [docs/QUEST-DATA.md](https://github.com/noblebrown-69/HermesVale/blob/main/docs/QUEST-DATA.md).
 
 ## The update jobs
 

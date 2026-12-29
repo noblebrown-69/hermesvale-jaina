@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily quest index check
+
+[Timer]
+OnCalendar=*-*-* 06:40
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

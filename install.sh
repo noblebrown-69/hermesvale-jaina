@@ -5,6 +5,7 @@
 #   ./install.sh --name NAME     use another profile name (lowercased, as Hermes stores it)
 #   ./install.sh --source DIR    install from a local checkout instead of GitHub (fresh installs)
 #   ./install.sh --no-hud        skip writing the HermesVale config
+#   ./install.sh --no-quests     skip building the local quest index
 #
 # Safe to re-run: an existing key is kept, an existing HUD config is merged, not replaced,
 # and cron jobs are resumed only on a fresh install, so jobs you paused stay paused.
@@ -16,6 +17,7 @@ PROFILE="jaina"
 SOURCE=""
 SOURCE_GIVEN=0
 WRITE_HUD=1
+BUILD_QUESTS=1
 GATEWAY="http://127.0.0.1:8642"
 
 while (( $# )); do
@@ -23,7 +25,8 @@ while (( $# )); do
     --name) PROFILE=${2:?--name needs a value}; shift 2 ;;
     --source) SOURCE=${2:?--source needs a value}; SOURCE_GIVEN=1; shift 2 ;;
     --no-hud) WRITE_HUD=0; shift ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    --no-quests) BUILD_QUESTS=0; shift ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) echo "install.sh: unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -106,6 +109,12 @@ fi
 [[ -f "$PDIR/distribution.yaml" ]] || die "install did not produce $PDIR/distribution.yaml"
 # Create the folders for cron output now; existing content is kept.
 mkdir -p "$PDIR/knowledge/live" "$PDIR/knowledge/live/cache/weekly"
+
+# Local quest index, built here from a pinned QuestieDB release. Optional: without it
+# Jaina answers from the notes alone.
+if (( BUILD_QUESTS )) && [[ -f "$PDIR/scripts/quest_index_build.py" ]]; then
+  python3 "$PDIR/scripts/quest_index_build.py" || say "WARNING: quest index not built; run later: python3 $PDIR/scripts/quest_index_build.py"
+fi
 
 # 2. API key: generate once, straight into the profile's .env, never printed.
 ENV_FILE="$PDIR/.env"

@@ -75,6 +75,22 @@ def labelled(text):
     return ["%s (%s)" % kv for kv in out.items()]
 
 
+def quest_coords(text):
+    """'34.0, 23.3 (Turn in: Alyce, Northfold Manor, Arathi Highlands)' for each point on a quest card."""
+    out = {}
+    for line in text.splitlines():
+        role = line.split(":", 1)[0] if re.match(r"(Start|Turn in|Objective):", line) else ""
+        for part in re.split(r"; | \| ", line):
+            m = COORD.search(part)
+            if m and "." in m.group(0):
+                who = re.sub(r"^(Start|Turn in|Objective): |^from ", "", part[:m.start()]).strip(" ,-")
+                who = re.sub(r" around$", "", who)
+                k, v = m.group(0), (role + ": " if role else "") + who
+                if k in out and out[k].startswith("Start: ") and role == "Turn in" and out[k][7:] == who: out[k] = "Start and turn in: " + who
+                out.setdefault(k, v)
+    return ["%s (%s)" % kv for kv in out.items()]
+
+
 def has_target_in(body, zone):
     return any(zone in line.lower() and re.search(r"\d\.\d\s*[,|]", line) and not line.startswith("knowledge/live")
                for line in body.splitlines())
@@ -89,7 +105,7 @@ def faction_of(ctx):
     return m.group(1) if m else ""
 
 
-def card(ctx, q, hits, notes=""):
+def card(ctx, q, hits, notes="", quest=""):
     m = re.search(r"^Character: [^\n]*?, level (\d+) ([^(\n]*?)\s*(?:\(([^)\n]*)\))?\s*$", ctx, re.M)
     level, klass, faction = (m.group(1), m.group(2), m.group(3) or "") if m else ("", "", "")
     if not faction:
@@ -100,7 +116,7 @@ def card(ctx, q, hits, notes=""):
     refs = ctx[:m.start()] if m else ""
     refs = refs.split("\n", 1)[1] if "\n" in refs else ""
     journal = re.search(r"^Combat history[^\n]*", ctx, re.M)
-    allowed = labelled(refs + "\n" + hits)
+    allowed = quest_coords(quest) if quest else labelled(refs + "\n" + hits)
     pick = zlib.crc32(q.encode()) % 3
 
     L = []
@@ -119,13 +135,24 @@ def card(ctx, q, hits, notes=""):
         fit.sort(key=lambda f: abs(sum(map(int, f.split("(")[1].strip("~)").split("-"))) / 2 - int(level)))
         if fit:
             L += ["", "Contested PvP zones for level %s: %s" % (level, ", ".join(fit[:5]))]
-    body = refs + "\n" + hits
+    body = quest or refs + "\n" + hits
+    routed = False
     if here and faction == "Alliance":
         far = [n for n, v in table.items() if v[2] != here[2] and has_target_in(body, n)]
         if far:
             route = notes.partition("## Alliance transport")[2].split("\n", 1)[-1].strip()
             if route:
                 L += ["", "The target is on another continent. Give the route in one sentence:", route]
+                routed = True
+    if quest:
+        # Facts go before the card, so the card itself keeps its usual shape.
+        L += ["", "Quest facts: answer only from the quest card above, which outranks older notes. If it lacks the detail asked for, say you do not know."
+              + ("" if routed or faction == "Horde" else " Give no travel route or directions.")]
+        if "Classic data, unverified id" in quest:
+            L.append("Say that this is Classic information and may differ in Forever.")
+        if "Drop chances are from Classic" in quest:
+            L.append("If you give a drop chance, call it a rough Classic figure.")
+        L.append("End the reply with (Source: Questie).")
     L += ["", "===== JAINA REPLY CARD (obey it; do not mention it) =====",
          ("If this is about the player's own combat history, read that file first. Then reply in 2-4 sentences. " if journal else "Reply now in 2-4 sentences, with no more tool calls. ") +
          "Write only the words Jaina says to the player. No notes or plans."]
@@ -158,7 +185,7 @@ def card(ctx, q, hits, notes=""):
                  'or go hunt Horde players in a contested zone.')
     if allowed:
         L.append("The only coordinates you may write, each only for the exact place named with it: "
-                 + "; ".join(allowed[:8]) + ". Any other place gets no numbers.")
+                 + "; ".join(allowed[:12 if quest else 8]) + ". Any other place gets no numbers.")
     else:
         L.append("No coordinates exist for any target here. Write no coordinates at all.")
     if "theramore" not in q.lower():
@@ -184,14 +211,28 @@ def main():
         # Shipped notes first, then real sentences from cached pages, then menu scraps.
         hits.sort(key=lambda l: "/cache/" in l and len(l.split(":", 2)[-1]) < 30)
         hits = hits[:40]
+    quest = ""
+    if q and not PVP.search(q):
+        try:
+            sys.dont_write_bytecode = True
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import quest_lookup
+            quest = quest_lookup.for_turn(profile, ctx, q, terms)
+        except Exception:   # no index or lookup: plain notes still work
+            quest = ""
+    if quest:
+        # Older notes keep their advice, without stale coordinates or duplicate rows.
+        hits = [l for l in hits if "questdata-reference.md" not in l and "/cache/" not in l and not re.search(r"\d\.\d\s*,", l)][:8]
     text = "\n".join(hits[:80])
+    if quest:
+        print(quest)
     if text:
         print(text)
-    elif q:
+    elif q and not quest:
         print("No notes match.")
     if q:
         notes = os.path.join(profile, "knowledge", "zones-and-travel.md")
-        print(card(ctx, q, text, open(notes, encoding="utf-8").read() if os.path.exists(notes) else ""))
+        print(card(ctx, q, text, open(notes, encoding="utf-8").read() if os.path.exists(notes) else "", quest))
 
 
 main()

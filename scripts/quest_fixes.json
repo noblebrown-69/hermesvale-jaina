@@ -1,0 +1,179 @@
+{
+ "note": "Hand corrections applied when the quest index is built. An entry with \"faction\" applies only to that faction. \"npc\" corrects that NPC wherever it gives or takes a quest.",
+ "fixes": [
+  {
+   "npc": "Marshal Marris",
+   "faction": "Alliance",
+   "why": "Forever map position; Classic data has 33.5, 49.0",
+   "source": "https://www.wowhead.com/forever/quest=20",
+   "set": {
+    "zone": "Redridge Mountains",
+    "spot": "Lakeshire",
+    "at": [
+     28.4,
+     49
+    ]
+   }
+  },
+  {
+   "id": 94248,
+   "why": "Required level per Wowhead Forever; turn-in spot and count per knowledge/quests.md",
+   "source": "https://www.wowhead.com/forever/quest=94248",
+   "set": {
+    "req": 1,
+    "end": {
+     "name": "Alyce",
+     "spot": "Northfold Manor",
+     "zone": "Arathi Highlands",
+     "at": [
+      34,
+      23.3
+     ]
+    },
+    "obj": [
+     {
+      "name": "Blue Overalls",
+      "n": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 94237,
+   "why": "Required level per Wowhead Forever; turn-in spot and count per knowledge/quests.md",
+   "source": "https://www.wowhead.com/forever/quest=94237",
+   "set": {
+    "req": 1,
+    "end": {
+     "name": "Kixxle",
+     "spot": "The Green Belt",
+     "zone": "Wetlands",
+     "at": [
+      50.2,
+      37.8
+     ]
+    },
+    "obj": [
+     {
+      "name": "Crafted Solid Shot",
+      "n": 200
+     }
+    ]
+   }
+  },
+  {
+   "id": 94241,
+   "why": "Required level per Wowhead Forever; turn-in spot and count per knowledge/quests.md",
+   "source": "https://www.wowhead.com/forever/quest=94241",
+   "set": {
+    "req": 1,
+    "end": {
+     "name": "Kzixx",
+     "spot": "The Darkened Bank",
+     "zone": "Duskwood",
+     "at": [
+      81.8,
+      19.8
+     ]
+    },
+    "obj": [
+     {
+      "name": "Dark Leather Tunic",
+      "n": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 100362,
+   "faction": "Alliance",
+   "why": "Required level and zone per Wowhead Forever; turn-in per knowledge/quests.md",
+   "source": "https://www.wowhead.com/forever/quest=100362",
+   "set": {
+    "req": 10,
+    "zone": "Redridge Mountains",
+    "start": {
+     "name": "Marcy Baker",
+     "spot": "Three Corners",
+     "zone": "Redridge Mountains",
+     "at": [
+      9.6,
+      70.9
+     ]
+    },
+    "end": {
+     "name": "Marcy Baker",
+     "spot": "Three Corners",
+     "zone": "Redridge Mountains",
+     "at": [
+      9.6,
+      70.9
+     ]
+    },
+    "obj": [
+     {
+      "name": "Craftsman's Writs fulfilled",
+      "n": 3
+     }
+    ],
+    "rewards": {
+     "items": [
+      "Sealed Journeyman's Writ",
+      "Sealed Expert's Writ",
+      "Sealed Artisan's Writ"
+     ]
+    }
+   }
+  },
+  {
+   "id": 100363,
+   "faction": "Horde",
+   "why": "Required level and zone per Wowhead Forever; turn-in per knowledge/quests.md",
+   "source": "https://www.wowhead.com/forever/quest=100363",
+   "set": {
+    "req": 10,
+    "zone": "The Barrens",
+    "start": {
+     "name": "Dokimi",
+     "spot": "west of the Crossroads",
+     "zone": "The Barrens",
+     "at": [
+      50.1,
+      29.4
+     ]
+    },
+    "end": {
+     "name": "Dokimi",
+     "spot": "west of the Crossroads",
+     "zone": "The Barrens",
+     "at": [
+      50.1,
+      29.4
+     ]
+    },
+    "obj": [
+     {
+      "name": "Craftsman's Writs fulfilled",
+      "n": 3
+     }
+    ],
+    "rewards": {
+     "items": [
+      "Sealed Journeyman's Writ",
+      "Sealed Expert's Writ",
+      "Sealed Artisan's Writ"
+     ]
+    }
+   }
+  },
+  {
+   "id": 92749,
+   "faction": "Alliance",
+   "why": "Questie files this under Westfall; the quest and Wowhead Forever place it in Stormwind",
+   "source": "https://www.wowhead.com/forever/quest=92749",
+   "set": {
+    "zone": "Stormwind City"
+   }
+  }
+ ]
+}

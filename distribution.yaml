@@ -1,5 +1,5 @@
 name: jaina
-version: 0.2.7
+version: 0.2.8
 description: Jaina Proudmoore, a WoW Forever companion bot for the HermesVale in-game HUD
 hermes_requires: ">=1.1.0"
 author: "@noblebrown-69"

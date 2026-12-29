@@ -3,6 +3,10 @@
 # cron-refreshed files under knowledge/live/).
 #
 #   bash "$HERMES_HOME/scripts/kb_search.sh" "<term>" [more terms...]
+#   bash "$HERMES_HOME/scripts/kb_search.sh" --quest <id or name>
+#
+# Inside a HUD turn, a question about a quest also gets a quest card from the
+# local index (data/quests.sqlite, built by quest_index_build.py).
 #
 # Resolves its own location, so it works under any profile name and whether
 # HERMES_HOME points at the profile or at the Hermes root. Several terms are
@@ -15,6 +19,11 @@ profile=$(dirname "$here")
 if (( $# == 0 )); then
   echo "usage: kb_search.sh <term> [more terms...]" >&2
   exit 2
+fi
+
+if [[ $1 == --quest ]]; then
+  shift
+  exec python3 "$here/quest_lookup.py" --profile "$profile" "$@"
 fi
 
 roots=()

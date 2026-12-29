@@ -56,7 +56,7 @@ You can also press **Ctrl+Shift+H** to open the HUD and type your question there
 | `skills/wow-forever-expert/` | The skill that tells her to search her knowledge base before answering. |
 | `knowledge/` | Sourced notes on WoW Forever: differences from Classic, patch notes, zones and travel, quests, dungeons, a warrior guide, professions, vendors and trainers, and a lore reference on Theramore and faction allegiances (`lore-factions.md`, and `lore-theramore.md`, which the search returns only when Theramore is named). See [knowledge/sources.md](knowledge/sources.md). |
 | `knowledge/live/` | Created, along with `knowledge/live/cache/weekly/`, by `install.sh`. The update jobs store newer patch news, refreshed web pages and a log here. Profile updates never replace it. |
-| `scripts/` | `kb_search.sh` searches the knowledge base and `kb_reply_card.py` adds the reply card and `voice_rules.txt` holds the rules the HUD always attaches; the other scripts fetch data for the update jobs. |
+| `scripts/` | `kb_search.sh` searches the knowledge base and `kb_reply_card.py` adds the reply card and `voice_rules.txt` holds the rules the HUD always attaches; `quest_index_build.py`, `quest_lookup.py` and `quest_fixes.json` provide the [quest lookup](#quest-lookup); the other scripts fetch data for the update jobs. |
 | `cron/jobs.json` | The two scheduled update jobs. |
 | `assets/avatar.png` | Jaina's 256×256 profile avatar, displayed by Hermes. The larger portrait, [assets/avatar-full.png](assets/avatar-full.png), is available in this repository. |
 
@@ -92,6 +92,7 @@ Installer options (`./install.sh --help`):
 ./install.sh --name NAME     # use another profile name (lowercased, as Hermes stores it)
 ./install.sh --source DIR    # install from a local checkout instead of GitHub (fresh installs)
 ./install.sh --no-hud        # skip writing the HermesVale config
+./install.sh --no-quests     # skip building the local quest index
 ```
 
 `install.sh` does the following:
@@ -138,6 +139,24 @@ hermes profile delete <profile>
 
 This removes the profile, including its API key, knowledge base and update jobs. Then delete the `[bot.<profile>]` section from the HermesVale `config.ini`, and change or remove `default_bot = <profile>` if it is there.
 
+## Quest lookup
+
+Jaina can answer quest questions from a local index of WoW Forever quests: giver and turn-in with coordinates, objectives, prerequisites, follow-ups and rewards. Money rewards are not included.
+
+The repository ships only the code. `install.sh` runs `scripts/quest_index_build.py`, which downloads the pinned Forever release v1.1.19 of [QuestieDB](https://github.com/Questie/QuestieDB), checks its SHA-256 and writes `data/quests.sqlite` inside the profile. That file is for local use; do not redistribute it. If the build fails, or you pass `--no-quests`, Jaina keeps answering from her notes.
+
+```bash
+python3 `/.hermes/profiles/<profile>/scripts/quest_index_build.py              # build or rebuild
+python3 `/.hermes/profiles/<profile>/scripts/quest_index_build.py --zip FILE   # use a downloaded copy
+bash `/.hermes/profiles/<profile>/scripts/kb_search.sh --quest 20
+bash `/.hermes/profiles/<profile>/scripts/kb_search.sh --quest --faction Horde "Special Deliveries"
+```
+
+- **Lookup.** During a HUD turn, `kb_reply_card.py` calls `scripts/quest_lookup.py`. It uses a quest id from the question or from the HUD's quest list (HermesVale 0.5.2 or later), then the quest name, then a close spelling. The matching quest card comes before the notes, and its coordinates are the ones Jaina may cite.
+- **Corrections.** `scripts/quest_fixes.json` holds a few hand corrections, each with a reason and a source. An entry with `"faction"` applies to that faction only. Rebuild the index after editing it.
+- **Drop chances** come from Classic tables and are labelled that way.
+- **Classic fallback.** Classic quests are never matched by id. None are shipped. If you add `data/classic-quests.json`, a list of objects with `name`, `giver`, `zone`, `end` and `text`, a command-line lookup with `--giver` and `--zone` can fall back to it when all three match. The result is tagged as unverified Classic data and carries no coordinates.
+
 ## The update jobs
 
 | Job | Schedule | What it does |
@@ -180,4 +199,4 @@ With a local model, your questions and game context stay on your computer. If yo
 
 ## Credits
 
-This is an unofficial fan project and is not affiliated with, endorsed by or sponsored by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc. Game information comes from Blizzard, Wowhead and the other sources listed in [knowledge/sources.md](knowledge/sources.md).
+This is an unofficial fan project and is not affiliated with, endorsed by or sponsored by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc. Game information comes from Blizzard, Wowhead, QuestieDB (downloaded locally) and the other sources listed in [knowledge/sources.md](knowledge/sources.md).

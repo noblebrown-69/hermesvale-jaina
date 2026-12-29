@@ -1,47 +1,108 @@
+<img src="assets/avatar.png" alt="Jaina Proudmoore" width="160" height="160">
+
 # hermesvale-jaina
 
-Jaina Proudmoore, as she is in the days right after the Horde's mana bomb destroyed Theramore, is a World of Warcraft: Forever companion for the [HermesVale](https://github.com/noblebrown-69/HermesVale) in-game HUD. This repository is a Hermes profile distribution: one command installs her as her own Hermes profile, with a sourced WoW Forever knowledge base, a lookup skill, and two quiet update jobs (daily patch notes and news, and a twice-weekly Wowhead and guide refresh). She answers Alliance characters as cold allies and nudges them toward battlegrounds and PvP, and answers Horde characters accurately but with open contempt, addressing them by race when the HUD reports it. Everything runs on your own Hermes gateway; nothing goes through Discord.
+## What it is
+
+Jaina is a ready-made Hermes Agent profile that answers questions about **World of Warcraft: Forever** from inside the game, through the [HermesVale](https://github.com/noblebrown-69/HermesVale) addon and desktop HUD. This repository is a [Hermes profile distribution](distribution.yaml): installing it creates Jaina as her own Hermes profile, with her personality, a sourced WoW Forever knowledge base and two jobs that keep that knowledge current. The HUD talks directly to your Hermes gateway; no Discord is involved.
+
+## Who she is
+
+Jaina Proudmoore, in the days right after the Horde's mana bomb destroyed Theramore: grieving, cold and furious, above all at Garrosh Hellscream. She answers in two to four sentences and stays in character from the first one. She checks her knowledge base before answering, gives only coordinates from your game context or her notes, and says so when she doesn't know something.
+
+- **Horde characters:** she treats them as enemies of Theramore. Every reply opens with contempt and addresses the character by race when the HUD reports it. She then gives the correct answer, including Horde travel routes. Her trash talk stays PG-13 and targets the faction and its leaders, never real-world groups.
+- **Alliance characters:** she is cold but loyal. She gives Alliance travel routes and, when it fits, urges them to queue for battlegrounds or fight Horde players in contested zones. On Normal or Roleplay rulesets, or when the ruleset is unknown, she suggests battlegrounds or flagging for PvP with `/pvp`.
+
+Example replies to "Where is Mankrik's wife?":
+
+**Horde Tauren**
+
+> So a Tauren comes crawling to me for directions. Very well: her corpse, the Beaten Corpse, lies at The Barrens 49.2, 50.4; click it and return to Mankrik at 52.0, 31.4. And tell your Warchief his bomb cost me my city.
+
+**Alliance, in Westfall**
+
+> Her corpse, the Beaten Corpse, lies at The Barrens 49.2, 50.4, champion. From Westfall, go to Stormwind, take the Deeprun Tram to Ironforge, then sail from Menethil Harbor to Theramore and cross into the Barrens. When you are done, queue for a battleground, and remember who burned my city.
+
+## How it works with HermesVale
+
+[HermesVale](https://github.com/noblebrown-69/HermesVale) is a separate project made of a WoW addon and a desktop HUD. This repository provides the Hermes profile that answers its questions.
+
+```mermaid
+flowchart LR
+    A["Type a question in the in-game /hv panel"] --> B["Addon draws it as a pixel strip"]
+    B --> C["Desktop HUD reads the strip from the screen"]
+    C --> D["POST to Hermes gateway /p/&lt;profile&gt;"]
+    D --> E["Jaina searches her knowledge base and answers"]
+    E --> F["Answer appears on the HUD and in the docked box"]
+```
+
+1. With the HUD running, open the in-game panel with `/hv` or the minimap icon. Type a question and press Enter, or type `/hv ask <question>`.
+2. The addon encodes the question as a thin strip of colored pixels along the top edge of the screen.
+3. The HUD passively reads that strip. It adds a `[HermesVale in-game HUD ...]` header and your character's name, class, race, faction, level, zone, coordinates and quests, plus any matching quest references.
+4. The HUD sends this to your local Hermes gateway at `http://127.0.0.1:8642/p/<profile>/v1/chat/completions`, authenticating with the profile's `API_SERVER_KEY`. It also sends the short `persona` line from its config.
+5. Jaina searches her knowledge base with `scripts/kb_search.sh` and writes her answer.
+6. The answer appears on the HUD and in a docked, click-through box over the in-game panel, without a `/reload`.
+
+**Nothing reads or writes the game's memory, and nothing sends input to the game.** The addon only paints pixels and writes its own SavedVariables; the HUD only reads those pixels and SavedVariables.
+
+You can also press **Ctrl+Shift+H** to open the HUD and type your question there. If you have more than one bot, choose Jaina.
+
+## What's in the profile
+
+| Path | Contents |
+| --- | --- |
+| `SOUL.md` | Jaina's persona, her behavior toward each faction, and her rules for accurate answers. |
+| `config.yaml` | Hermes settings. **No model is shipped**; you choose one after installing. |
+| `skills/wow-forever-expert/` | The skill that tells her to search her knowledge base before answering. |
+| `knowledge/` | Sourced notes on WoW Forever: differences from Classic, patch notes, zones and travel, quests, dungeons, a warrior guide, professions, vendors and trainers. See [knowledge/sources.md](knowledge/sources.md). |
+| `knowledge/live/` | Created by the update jobs: newer patch news, refreshed web pages and a log. Profile updates never replace it. |
+| `scripts/` | `kb_search.sh` searches the knowledge base; the other scripts fetch data for the update jobs. |
+| `cron/jobs.json` | The two scheduled update jobs. |
+| `assets/avatar.png` | Jaina's 256×256 profile avatar, displayed by Hermes. The larger portrait, [assets/avatar-full.png](assets/avatar-full.png), is available in this repository. |
 
 ## Requirements
 
-- Hermes Agent >= 1.1.0 (`hermes profile install`), with the gateway API server enabled on 127.0.0.1:8642.
-- A model for the profile. A named Hermes profile does not inherit the root profile's model, and this distribution ships `config.yaml` with no model, so choose one after installing with `hermes -p jaina model` (any provider you use; the installer never picks one for you).
-- `git`, `openssl`, `python3`, and bash (Linux, or Git Bash on Windows).
-- The [HermesVale](https://github.com/noblebrown-69/HermesVale) HUD and its addon.
+- **Hermes Agent ≥ 1.1.0**, with its gateway and API server running on `127.0.0.1:8642`.
+- **A model of your choice.** A named Hermes profile does not inherit another profile's model.
+- **The [HermesVale](https://github.com/noblebrown-69/HermesVale) HUD and addon**, installed as described in its README.
+- For the installer: bash (Linux, or Git Bash on Windows), git, openssl and Python 3.
 
 ## Install
 
 ```bash
-git clone https://github.com/noblebrown-69/hermesvale-jaina && cd hermesvale-jaina && ./install.sh
+git clone https://github.com/noblebrown-69/hermesvale-jaina
+cd hermesvale-jaina
+./install.sh
 hermes -p jaina model
 ```
 
-Or without cloning:
+The last command chooses the model for the profile; in general, run `hermes -p <name> model`. To install without cloning:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/noblebrown-69/hermesvale-jaina/main/install.sh | bash
 hermes -p jaina model
 ```
 
-`install.sh`:
+Installer options (`./install.sh --help`):
 
-1. Runs `hermes profile install` for profile `jaina` (or `hermes profile update jaina` if it is already installed from this distribution). It refuses to overwrite a `jaina` profile that was not installed from this distribution. Profile names are lowercased, as Hermes stores them, and `default` is rejected.
-2. Generates `API_SERVER_KEY` with `openssl rand -hex 32` straight into `~/.hermes/profiles/jaina/.env` (mode 600) unless one is already set (including as `export API_SERVER_KEY=`). The key is never printed.
-3. On a fresh install only, resumes the two shipped cron jobs, which Hermes installs paused: `jaina-daily-forever-patchnotes` (05:17 daily) and `jaina-weekly-wowhead-refresh` (06:23 Mondays and Thursdays). Re-runs leave cron jobs as they are, so a job you paused stays paused. Both only write files in the profile and deliver locally; neither messages you. They write to `knowledge/live/`, which updates never replace.
-4. Adds a `[bot.jaina]` section to the HermesVale config (`~/.config/hermesvale/config.ini`), keeping everything already there: `kind = hermes_local`, endpoint `http://127.0.0.1:8642`, `profile = jaina`, `api_key_file` pointing at the profile's `.env`, and a short `persona` line that the HUD sends as a system message so Jaina is in character from the first sentence. It sets `default_bot = jaina` only if no default bot is set.
-5. Tells you to run `hermes -p jaina model` if the profile has no model yet.
+```bash
+./install.sh                 # install or update profile "jaina"
+./install.sh --name NAME     # use another profile name (lowercased, as Hermes stores it)
+./install.sh --source DIR    # install from a local checkout instead of GitHub (fresh installs)
+./install.sh --no-hud        # skip writing the HermesVale config
+```
 
-Options: `--name NAME` (another profile name), `--source DIR` (install from a local checkout; ignored on update, which re-pulls from the recorded source), `--no-hud` (leave the HUD config alone).
+`install.sh` does the following:
 
-HUD config path: the installer writes `$HV_CONFIG` if set, else `$HERMESVALE_CONFIG`, else the user config dir. The HUD itself reads `--config`, then `$HV_CONFIG`, then `./config.ini`, then a `config.ini` next to the executable, and only then the user config dir. The installer warns if one of those `config.ini` files exists and would shadow the file it wrote.
+1. **Installs the profile** with `hermes profile install`, or updates it if it was already installed from this distribution. It won't overwrite a same-named profile from another source, and it rejects the name `default`.
+2. **Generates an API key** and saves `API_SERVER_KEY` to `~/.hermes/profiles/jaina/.env` with mode 600, without printing it. An existing key is kept.
+3. **Resumes the update jobs on a fresh install only.** Hermes installs them paused. Re-running the installer leaves your jobs as they are.
+4. **Writes the HUD config**, adding `[bot.jaina]` to `~/.config/hermesvale/config.ini` (`%APPDATA%\HermesVale\config.ini` on Windows) and keeping other bots. It stores the path to the key file, not the key itself. Jaina becomes the default bot if none is set.
+5. **Asks you to choose a model** if the profile doesn't have one yet.
 
-The gateway picks up a new profile within about 30 seconds. No gateway restart is needed.
+To write to a different HUD config file, run `HV_CONFIG=/path/to/config.ini ./install.sh`. The installer also honors `HERMESVALE_CONFIG` when `HV_CONFIG` is unset. It warns you if the current folder or the HUD's executable folder has a `config.ini` that the HUD would read first.
 
-## Use with HermesVale
-
-Start the HUD, press Ctrl+Shift+H in game, pick Jaina if she is not the default bot, and ask from the in-game panel. The HUD sends your character, race, faction, zone and quests with each question.
-
-Check her from a terminal:
+The running gateway picks up a new profile within about 30 seconds. To check the install:
 
 ```bash
 hermes profile info jaina
@@ -50,13 +111,21 @@ bash ~/.hermes/profiles/jaina/scripts/kb_search.sh "mankrik"
 hermesvale --ask "Where is Mankrik's wife?" --bot jaina
 ```
 
-## Update
+You can also run `hermes profile install https://github.com/noblebrown-69/hermesvale-jaina` directly, but then you need to set up the API key, resume the jobs and configure the HUD yourself.
+
+## Updating
 
 ```bash
-cd hermesvale-jaina && git pull && ./install.sh
+cd hermesvale-jaina
+git pull
+./install.sh
 ```
 
-Updates replace only the distribution-owned files (`SOUL.md`, `skills/`, `scripts/`, the shipped cron jobs, and the static `knowledge/*.md` files). Your `config.yaml`, memories, sessions, `.env`, and the cron output in `knowledge/live/` are kept.
+You can also run `hermes profile update jaina`. Both replace the files listed under `distribution_owned` in [distribution.yaml](distribution.yaml): `SOUL.md`, `skills/`, `scripts/`, the bundled `knowledge/*.md` files and `assets/avatar.png`. Shipped cron job definitions are merged, and your own jobs are kept.
+
+Updates keep your `config.yaml` and model choice (unless you pass `--force-config`), your API key, memories and sessions, everything the update jobs wrote to `knowledge/live/`, and whether each job is paused or active. **A job you paused stays paused.** Back up any edits to the replaced files before updating.
+
+Re-running `./install.sh` resets the settings it manages in the HUD's `[bot.jaina]` section, including the `persona` line. Pass `--no-hud` to leave the HUD config untouched.
 
 ## Uninstall
 
@@ -64,21 +133,48 @@ Updates replace only the distribution-owned files (`SOUL.md`, `skills/`, `script
 hermes profile delete jaina
 ```
 
-Then remove the `[bot.jaina]` section from `~/.config/hermesvale/config.ini` (and change `default_bot` if it names jaina). Deleting the profile also removes its `.env` key and cron jobs.
+This removes the profile, including its API key, knowledge base and update jobs. Then delete the `[bot.jaina]` section from the HermesVale `config.ini`, and change or remove `default_bot = jaina` if it is there.
 
-## Layout
+## The update jobs
 
-| Path | Purpose |
-| --- | --- |
-| `distribution.yaml` | Distribution manifest |
-| `config.yaml` | Shipped with no model; copied on fresh install only |
-| `SOUL.md` | Jaina's persona and answer rules |
-| `skills/wow-forever-expert/` | Look up the knowledge base before answering |
-| `knowledge/` | WoW Forever knowledge base (markdown, with sources); cron output goes to `knowledge/live/` |
-| `scripts/` | `kb_search.sh` for knowledge lookups, and the fetch scripts used by the cron jobs |
-| `cron/jobs.json` | The daily and weekly update jobs |
-| `install.sh` | Installer described above |
+| Job | Schedule | What it does |
+| --- | --- | --- |
+| `jaina-daily-forever-patchnotes` | Daily at 05:17 | Reads [Blizzard's news](https://worldofwarcraft.blizzard.com/en-us/news) and [Wowhead's WoW Forever news](https://www.wowhead.com/forever/news) and adds new WoW Forever items to `knowledge/live/patch-updates.md`. |
+| `jaina-weekly-wowhead-refresh` | Mondays and Thursdays at 06:23 | Refreshes 15 pages from Wowhead, Classic WoW Forever and ForeverDB into `knowledge/live/cache/weekly/`. |
+
+Both jobs fetch pages themselves, without calling a model. They follow each site's `robots.txt`, wait at least **two seconds between requests to the same site**, and use conditional requests so unchanged pages aren't downloaded again. They log their runs to `knowledge/live/UPDATES.log`. **They never message you**: their output stays in local files.
+
+```bash
+hermes -p jaina cron list
+hermes -p jaina cron pause <id>
+hermes -p jaina cron resume <id>
+```
+
+## Customizing
+
+**Another profile name:**
+
+```bash
+./install.sh --name lady-jaina
+hermes -p lady-jaina model
+```
+
+Names are lowercased and may contain letters, digits, `-` and `_`. The HUD section is named after the profile. Pass the same `--name` when updating.
+
+**Persona:** edit `~/.hermes/profiles/jaina/SOUL.md` and the `persona` line in the `[bot.jaina]` section of the HUD config, since the HUD sends that line with every question. To keep your changes across updates, fork this repository and edit them in your fork.
+
+**Avatar:** anyone can use `assets/avatar.png` or `assets/avatar-full.png`. To use a different picture, replace `assets/avatar.png` in your profile with your own 256×256 PNG.
+
+## Privacy
+
+The connection between the HUD and Hermes is local only. The HUD sends your questions and character context to the local Hermes gateway, and Hermes binds its API server to `127.0.0.1` by default; keep that default. The API key stays in your profile with mode 600, and the installer never prints it.
+
+With a local model, your questions and game context stay on your computer. If you choose a hosted model, Hermes sends them to that provider. The update jobs separately download public web pages and send no character or chat data.
 
 ## License
 
-MIT
+[MIT](LICENSE)
+
+## Credits
+
+This is an unofficial fan project and is not affiliated with, endorsed by or sponsored by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc. Game information comes from Blizzard, Wowhead and the other sources listed in [knowledge/sources.md](knowledge/sources.md).
